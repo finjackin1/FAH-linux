@@ -1,0 +1,66 @@
+/* Cable veil (base/cabo.js), proposal B of cabo2 (chosen 05/11/2026): one centered column, like an installer that does the work.
+   Ring = progress, 4 lines = what is ready. Problems show only the one action needed; cable sites hide behind a small link. */
+.cb{position:absolute;inset:40px 0 0;z-index:55;background:var(--fundo-inicio);display:grid;place-content:center;padding:32px;overflow:auto}
+.cb[hidden]{display:none}
+.cb .ico{width:20px;height:20px;flex:none}
+:where(.cb) button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.cb.sai{animation:cb-some .35s forwards;pointer-events:none}
+.cb-col{width:440px;display:grid;justify-items:center;text-align:center}
+.cb.entra-cb .cb-col{animation:cb-sobe .45s var(--curva)}
+.cb-anel{position:relative;width:96px;height:96px;display:grid;place-items:center}
+.cb-anel svg.cb-r{position:absolute;inset:0;width:96px;height:96px;transform:rotate(-90deg)}
+.cb-anel circle{fill:none;stroke-width:4}.cb-anel .f{stroke:var(--bg2)}
+.cb-anel .p{stroke:var(--som);stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:289;transition:stroke-dashoffset .4s var(--curva),stroke .3s}
+.cb-ic{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--som);transition:background .3s,color .3s}
+.cb-ic .ico{width:32px;height:32px}
+.cb[data-estado=procurando] .cb-anel .p,.cb[data-estado=conferindo] .cb-anel .p{stroke-dashoffset:216;animation:cb-gira 1.1s linear infinite;transform-origin:50% 50%}
+.cb[data-estado=achou] .cb-anel .p,.cb[data-estado=umcabo] .cb-anel .p{stroke:var(--ok);stroke-dashoffset:0}
+.cb[data-estado=achou] .cb-ic,.cb[data-estado=umcabo] .cb-ic{background:var(--ok);color:#000}
+.cb.x .cb-anel .p{stroke:var(--perigo);stroke-dashoffset:0}.cb.x .cb-ic{color:var(--perigo)}
+.cb h1{font-size:var(--t-tela);font-weight:700;line-height:32px;margin:20px 0 0}
+.cb-col>p{color:var(--fg2);margin:8px 0 0;line-height:20px;min-height:40px}
+.cb-lista{margin-top:24px;width:100%;border-radius:var(--r-grupo);background:var(--bg);overflow:hidden;text-align:left}
+.cb-ln{height:44px;padding:0 16px;display:flex;align-items:center;gap:12px}
+.cb-ln+.cb-ln{box-shadow:inset 0 .5px var(--linha)}
+.cb-ln>.ico{width:18px;height:18px;color:var(--fg3)}.cb-ln b{flex:1;font-weight:500;color:var(--fg2);transition:color .2s}
+.cb-ln span{display:flex;align-items:center;gap:6px;color:var(--fg3);font-size:var(--t-menor)}
+.cb-ln span .ico{width:16px;height:16px}
+.cb-ln.g b,.cb-ln.ok b,.cb-ln.x b,.cb-ln.nao b{color:var(--fg)}.cb-ln.g span{color:var(--fg2)}
+.cb-ln.ok span{color:var(--ok)}.cb-ln.nao span{color:var(--fg2)}.cb-ln.nao span .ico{color:var(--som)}.cb-ln.x span{color:var(--perigo)}
+.cb-ln.ok span,.cb-ln.x span,.cb-ln.nao span{animation:cb-troca .25s}
+i.cb-gi{animation:cb-gira .9s linear infinite;display:inline-grid;place-items:center}
+.cb-pt{width:6px;height:6px;border-radius:50%;background:var(--fg3);display:inline-block;margin:5px}
+.cb-bts{margin-top:24px;display:flex;gap:8px;justify-content:center;min-height:36px}
+.cb-bt{height:36px;padding:0 16px;border-radius:var(--r-med);background:var(--controle);display:inline-flex;align-items:center;gap:8px;font-weight:500;transition:background .15s,transform .1s}
+.cb-bt:hover{background:var(--controle-forte)}.cb-bt:active{transform:scale(.97)}
+.cb-bt.pri{background:var(--som);color:#000}.cb-bt.pri:hover{background:#ffb340}
+.cb-bt:focus-visible,.cb-site:focus-visible{outline:2px solid var(--som);outline-offset:2px}
+.cb-bt .ico{width:16px;height:16px}
+.cb-bt.abriu{color:var(--ok)}.cb-bt.pri.abriu{color:#000}
+.cb.vf [data-cb=verificar]{pointer-events:none;opacity:.6}
+.cb.vf [data-cb=verificar] .ico{animation:cb-gira .9s linear infinite}
+.cb-mais{margin-top:16px;color:var(--fg2);font-size:var(--t-menor);display:inline-flex;gap:6px;align-items:center;height:28px;padding:0 8px;border-radius:var(--r-peq)}
+.cb-mais:hover{color:var(--fg);background:var(--controle)}.cb-mais:focus-visible{outline:2px solid var(--som)}
+.cb-mais .ico{width:14px;height:14px;transition:transform .2s}.cb-mais[aria-expanded=true] .ico{transform:rotate(90deg)}
+.cb-extra{width:100%}
+.cb-sites{width:100%;display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--curva)}
+.cb-sites.on{grid-template-rows:1fr}.cb-sites>div{overflow:hidden;visibility:hidden;transition:visibility 0s .3s}.cb-sites.on>div{visibility:visible;transition-delay:0s}   /* closed: site buttons out of Tab and hit-testing */
+.cb-sites .cb-lista{margin-top:8px}
+.cb-it{height:52px;padding:0 12px 0 16px;display:grid;grid-template-columns:1fr auto;align-content:center;gap:2px 12px}
+.cb-it+.cb-it{box-shadow:inset 0 .5px var(--linha)}
+.cb-it b{font-weight:500;display:flex;gap:8px;align-items:center}.cb-it small{grid-column:1;color:var(--fg2);font-size:var(--t-menor)}
+.cb-it .cb-site{grid-row:1/3;grid-column:2;align-self:center}
+.cb-site{height:28px;padding:0 10px;border-radius:var(--r-peq);display:inline-flex;align-items:center;gap:6px;color:var(--fg2);font-size:var(--t-menor);background:var(--controle);transition:background .15s,color .15s;white-space:nowrap}
+.cb-site:hover{background:var(--controle-forte);color:var(--fg)}.cb-site .ico{width:14px;height:14px}
+.cb-site.abriu{color:var(--ok)}
+.cb-rec{font-size:11px;font-weight:600;color:var(--som);background:var(--som-brilho);padding:2px 6px;border-radius:5px;white-space:nowrap}
+/* sites open: compact the column so it fits 720 px with breathing room */
+.cb-anel,.cb-anel svg.cb-r{transition:width .3s var(--curva),height .3s var(--curva)}
+.cb-col>.cb-lista,.cb-bts,.cb-mais{transition:margin-top .3s var(--curva)}
+.cb-col:has(.cb-sites.on) .cb-anel,.cb-col:has(.cb-sites.on) .cb-anel svg.cb-r{width:72px;height:72px}
+.cb-col:has(.cb-sites.on) .cb-ic{width:56px;height:56px}
+.cb-col:has(.cb-sites.on)>.cb-lista,.cb-col:has(.cb-sites.on) .cb-bts{margin-top:16px}.cb-col:has(.cb-sites.on) .cb-mais{margin-top:8px}
+@keyframes cb-gira{to{transform:rotate(360deg)}}
+@keyframes cb-sobe{from{opacity:0;transform:translateY(12px) scale(.98)}}
+@keyframes cb-some{to{opacity:0;transform:scale(.98)}}
+@keyframes cb-troca{from{opacity:0;transform:translateY(4px)}}

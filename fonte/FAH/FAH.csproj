@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>FAH</AssemblyName>
+    <Version>1.4.2</Version>
+    <RootNamespace>FAH</RootNamespace>
+    <!-- tidy install folder: publish = one FAH file (runtime inside), only pt-BR resources, no loose pdb/xml -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+    <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FAH.Contrato\FAH.Contrato.csproj" />
+    <ProjectReference Include="..\FAH.Audio\FAH.Audio.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- approved screens (HTML) ship next to the exe -->
+    <None Include="..\ui\**\*" LinkBase="ui" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\casca\*.py" LinkBase="casca" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\casca\*.png" LinkBase="casca" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

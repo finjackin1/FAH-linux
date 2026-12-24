@@ -1,0 +1,187 @@
+/* AutoEQ: sheet chosen 27/Oct/2026, reworked 03/Dec/2026 with the Equalizer screen's surfaces (black/graphite, pills, white = selected, orange = state). */
+.aq-topo{display:contents}
+/* topo button: same size/shape as the preset button next to it */
+.aq-bt,.aq-pil{height:34px;border:0;background:var(--controle);color:var(--fg);font:600 13px var(--fonte);padding:0 12px;border-radius:8px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;transition:background .2s,color .2s,transform .1s}
+.aq-bt svg,.aq-pil svg{width:16px;height:16px;color:var(--fg2);flex:none;transition:color .2s}
+.aq-bt:hover,.aq-pil:hover{background:var(--controle-forte)}
+.aq-bt:active,.aq-pil:active{transform:scale(.97)}
+.aq-bt.ab{background:var(--ac);color:#000}.aq-bt.ab svg{color:#000}
+.aq-pil span{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aq-pil em{font-style:normal;font-size:12px;color:var(--ac);font-variant-numeric:tabular-nums}
+/* shared on/off indicator (04/12, user), same on the preset button (equalizador.js eqLig) and here: no extra icons, the button's own
+   first icon lights in the accent colour when that part changes the sound; all at 0 = grey icon and grey text. Colour plus the label
+   (preset name / AutoEQ name vs plain "AutoEQ") and the tooltip, never colour alone (spectrum.adobe.com/page/status-light) */
+.pq .ind:not(.ab)>svg:first-of-type{color:var(--fg3)}.pq .ind:not(.ab):not(.on)>span{color:var(--fg2)}
+.pq .ind.on:not(.ab)>svg:first-of-type{color:var(--ac)}
+@media (max-width:1100px){.pq .topo .aq-pil em{display:none}}   /* narrow top bar has no room for it (still in the tooltip and the sheet) *//* overlay on the EQ curve */
+.pq>.painel{position:relative}
+.aq-ov{position:absolute;pointer-events:none;border-radius:var(--r-med);overflow:hidden}
+.aq-ov svg{position:absolute;inset:0;width:100%;height:100%}
+.aq-fixo{fill:none;stroke:#f5f5f7;stroke-opacity:.4;stroke-width:2;stroke-dasharray:6 5;animation:aq-sobe .4s var(--curva)}
+@keyframes aq-sobe{from{opacity:0}}
+/* confirmation toast (top center, under the title bar) */
+.aq-aviso{position:absolute;left:50%;top:52px;z-index:70;transform:translate(-50%,-8px);opacity:0;pointer-events:none;display:flex;gap:8px;align-items:center;height:36px;padding:0 16px 0 12px;border-radius:18px;background:var(--vidro);backdrop-filter:var(--vidro-blur);border:var(--borda-vidro);font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:opacity .3s,transform .4s var(--curva)}
+.aq-aviso.on{opacity:1;transform:translate(-50%,0)}
+.aq-aviso svg{width:16px;height:16px;color:var(--ok)}
+
+/* ---- sheet: 03/Dec/2026, idea A chosen by the user (list at the left, ten bars per frequency at the right, actions below) ---- */
+@keyframes aq-entra{from{opacity:0;transform:translateY(16px) scale(.97)}}
+@keyframes aq-sai{to{opacity:0;transform:translateY(12px) scale(.98)}}
+@keyframes aq-veu{from{opacity:0}}
+.a-veu,.aq-aviso{--ac:var(--som)}
+.a-veu{position:absolute;inset:40px 0 0;z-index:65;background:rgba(0,0,0,.82);display:grid;place-items:center;animation:aq-veu .25s}
+.a-veu.sai{opacity:0;transition:opacity .2s}
+.a-folha{width:min(1240px,100vw - 32px);height:min(760px,100vh - 56px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 68px;
+  background:radial-gradient(900px 420px at 60% 0,rgba(255,159,10,.09),transparent 70%),#0b0b0c;border-radius:24px;border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 90px rgba(0,0,0,.7);overflow:hidden;animation:aq-entra .4s var(--curva)}
+.a-veu.sai .a-folha{animation:aq-sai .2s forwards}
+.a-corpo{display:grid;grid-template-columns:350px minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0}
+/* left: search, filter, shortcuts, list */
+.a-esq{--pt:70px;position:relative;min-height:0;min-width:0;border-right:1px solid rgba(255,255,255,.1)}
+/* the list fills the whole left area; the search bar (.a-top) floats on top and the rows scroll behind it, seen through the blur */
+.a-top{position:absolute;z-index:2;top:0;left:0;right:0;padding:18px 12px 16px 18px;pointer-events:none}
+.a-top .aq-busca{pointer-events:auto;gap:6px;padding:0 6px 0 14px;background:rgba(27,27,31,.55);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.a-top .aq-busca input{margin-left:4px}
+.a-bi{flex:none;width:30px;height:30px;border:0;border-radius:15px;background:none;color:var(--fg2);display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s,transform .1s}
+.a-bi svg{width:17px;height:17px;color:var(--ac)}.a-bi:hover,.a-bi[aria-expanded=true]{background:#2a2a2e;color:var(--fg)}.a-bi:active{transform:scale(.92)}.a-bi:focus-visible{outline:2px solid var(--fg2);outline-offset:1px}
+.a-bi.fraco svg{color:var(--fg2)}
+/* pop-up over everything near it (absolute inside .a-top: nothing moves); the chosen one sits where the button is, the rest unfold below */
+.a-pop{position:absolute;z-index:3;pointer-events:auto;display:flex;flex-direction:column;min-width:158px;max-width:calc(100% - 24px);padding:4px;box-sizing:border-box;border-radius:22px;background:rgba(36,36,40,.9);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 44px rgba(0,0,0,.65);animation:aq-sobe .16s}
+.a-pop button{display:flex;align-items:center;gap:10px;height:36px;padding:0 14px 0 10px;border:0;border-radius:18px;background:none;color:var(--fg);font:600 13px var(--fonte);text-align:left;cursor:pointer;min-width:0;transition:background .15s}
+.a-pop button:hover{background:rgba(255,255,255,.1)}.a-pop button.on{color:var(--ac)}
+.a-pop svg{width:18px;height:18px;flex:none}
+/* type menu: one row of icons; the chosen one stays on the button and the row grows from it (clip-path), over whatever is near */
+.a-pop.linha{flex-direction:row;gap:2px;padding:3px;min-width:0;max-width:none;border-radius:20px;animation:aq-abre .22s cubic-bezier(.2,.8,.2,1)}
+.a-pop.linha button{width:30px;height:30px;padding:0;gap:0;justify-content:center;border-radius:15px}
+.a-pop.linha button svg{color:var(--ac)}.a-pop.linha button[data-pt=todos] svg{color:var(--fg2)}
+.a-pop.linha button.on{background:rgba(255,255,255,.14)}
+@keyframes aq-abre{from{clip-path:inset(0 var(--d) 0 var(--e) round 15px)}to{clip-path:inset(0 0 0 0 round 20px)}}
+.a-pop button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a-pop .a-vz{padding:8px 12px;font-size:12px;color:var(--fg3);white-space:nowrap}
+.a-pop h6{margin:6px 10px 2px;font:600 11px var(--fonte);color:var(--fg3)}
+.aq-busca{display:flex;align-items:center;gap:10px;height:40px;box-sizing:border-box;padding:0 6px 0 14px;border-radius:20px;background:#1b1b1f;border:1px solid rgba(255,255,255,.1);transition:border-color .2s}
+.aq-busca:focus-within{border-color:#777}
+.aq-busca>svg{width:16px;height:16px;color:var(--fg2);flex:none}
+.aq-busca input{flex:1;min-width:0;border:0;background:none;outline:0;color:var(--fg);font:14px var(--fonte);height:100%;padding:0}
+.aq-busca input::placeholder{color:var(--fg3)}
+.aq-limpa{width:28px;height:28px;border:0;border-radius:14px;background:none;color:var(--fg3);display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .15s,color .15s}
+.aq-limpa svg{width:14px;height:14px}.aq-limpa:hover{color:var(--fg)}
+.aq-busca.tem .aq-limpa{opacity:1}
+.a-lista{position:absolute;inset:0;padding:var(--pt) 6px 8px 18px;scroll-padding-top:var(--pt);min-width:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#444 transparent;outline:0}
+.a-linhas{position:relative}
+.a-linhas.novo{animation:aq-sobe .22s}
+.a-it{position:absolute;left:0;right:6px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 12px;border:1px solid transparent;border-radius:12px;cursor:pointer;transition:background .15s,border-color .15s}
+.a-it:hover{border-color:#555}
+.a-it.sel{background:rgba(255,159,10,.14);border-color:var(--ac)}
+.a-it.ap .n{color:var(--ac);text-shadow:0 0 6px color-mix(in srgb,var(--ac) 70%,transparent),0 0 16px color-mix(in srgb,var(--ac) 45%,transparent),0 0 30px color-mix(in srgb,var(--ac) 30%,transparent)}   /* the EQ applied now glows */
+.a-it div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.a-it .n{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.a-it .n b{color:var(--ac);font-weight:700}
+.a-it small{font-size:12px;color:var(--fg3);white-space:nowrap;overflow:hidden;display:flex;gap:4px;align-items:center}
+.a-it small svg{width:12px;height:12px;flex:none}
+.a-it small .q{color:var(--fg);white-space:pre}.a-it small b{color:var(--ac)}
+.a-mini{width:74px;height:30px;flex:none;fill:none}
+.a-mini path{stroke:#333}.a-mini path+path{stroke:var(--ac);stroke-width:1.8;vector-effect:non-scaling-stroke}
+/* empty / nothing found */
+.aq-nada{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--fg2);font-size:13px;padding:24px}
+.aq-nada svg{width:32px;height:32px;color:var(--fg3);margin-bottom:4px}
+.aq-nada b{color:var(--fg);font-size:14px;font-weight:600}
+.aq-nada small{font-size:12px;color:var(--fg3);max-width:300px;line-height:1.45}
+.a-lista .aq-nada{height:100%;box-sizing:border-box;padding:0 8px}.a-lista .aq-nada svg{display:none}
+/* right: chosen headphone */
+.a-dir{display:flex;flex-direction:column;gap:14px;padding:18px 26px 14px;min-height:0;min-width:0}
+.a-dir>.aq-nada{flex:1}
+.a-cab{display:flex;align-items:center;gap:20px;min-width:0;position:relative;z-index:2}
+.a-quem{flex:1;min-width:0}
+.a-nome{display:flex;align-items:center;gap:12px;min-width:0}
+.a-cab h3{margin:0;min-width:0;font-size:28px;line-height:34px;font-weight:600;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a-cab p{margin:0;font-size:13px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a-uso{flex:none;font-size:12px;font-weight:700;color:#111;background:var(--ac);border-radius:12px;padding:3px 10px;animation:aq-sobe .3s}
+.a-uso[hidden]{display:none}
+/* measurement drop-down */
+.a-opc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.a-opc .c-segmento{flex:none;padding:3px;gap:2px;border-radius:17px;background:#1b1b1f}.a-opc .c-segmento button{height:28px;padding:0 14px;border-radius:14px;font:600 12px var(--fonte);color:var(--fg2)}.a-opc .c-segmento button.on{background:#f5f5f7;color:#111;box-shadow:none}
+.a-med{position:relative;display:inline-block;max-width:100%}
+.a-sel{display:flex;align-items:center;gap:10px;max-width:100%;height:34px;padding:0 14px;border:1px solid rgba(255,255,255,.12);border-radius:17px;background:none;color:var(--fg);font:600 13px var(--fonte);cursor:pointer;transition:background .2s}
+.a-sel:hover{background:#222225}
+.a-sel:disabled{cursor:default;background:none}
+.a-sel span{color:var(--fg3);font-weight:400}
+.a-sel b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a-sel svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;transition:transform .2s}
+.a-sel:disabled svg{display:none}
+.a-med.ab .a-sel svg{transform:rotate(180deg)}
+.a-fontes{position:absolute;left:0;top:calc(100% + 6px);z-index:5;display:none;flex-direction:column;gap:2px;min-width:280px;max-height:min(320px,100vh - 240px);overflow-y:auto;padding:6px;border-radius:16px;background:#222225;border:1px solid #38383d;box-shadow:0 16px 40px rgba(0,0,0,.6);scrollbar-width:thin;scrollbar-color:#444 transparent}
+.a-med.ab .a-fontes{display:flex;animation:aq-entra .2s var(--curva)}
+.a-fontes button{flex:none;min-height:34px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--fg);font:14px var(--fonte);text-align:left;white-space:nowrap;cursor:pointer;transition:background .15s}
+.a-fontes button:hover{background:#36363b}
+.a-fontes button.on{color:var(--ac);font-weight:700}
+.a-sel:focus-visible,.a-fontes button:focus-visible{outline:2px solid var(--fg2);outline-offset:2px}
+/* strength knob */
+.a-forca{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:ns-resize;touch-action:none;user-select:none}
+.a-forca svg{width:64px;height:64px;fill:none}.a-forca svg *{pointer-events:none}
+.a-forca .tr,.a-forca .va{stroke:#2c2c30;stroke-width:5;stroke-linecap:round}
+.a-forca .va{stroke:var(--ac);filter:drop-shadow(0 0 5px rgba(255,159,10,.7))}
+.a-forca circle{fill:#1d1d21;stroke:#3a3a40;stroke-width:1.6}.a-forca rect{fill:var(--fg)}
+.a-forca output{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.a-forca span{font-size:11px;color:var(--fg3)}
+/* preview: the equalizer's own look (classes .pq … of equalizador.js/.css and eq-bandas.js), read-only; here only the placing */
+.a-folha .pq.a-eq{--kbg:#202023;--krim:#48484e;--kind:#d8d8dc;--pn:#161618;--pe:28px;flex:1;min-height:0;min-width:0;display:flex;gap:16px;margin:0;opacity:.6}   /* read-only preview: dimmed so it does not look editable */
+.a-folha .pq.a-eq.grafica{--pe:48px}
+.a-eq .a-pre{flex:none;width:80px;display:flex;padding-bottom:6px;background:var(--pn);border-radius:20px;min-height:0}
+.a-folha .pq.a-eq .a-pre .fd{width:100%;margin:0;flex:1}
+.a-eq .a-eqc{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.a-eq .a-eqc.entra-modo{animation:eqModo .3s var(--curva) both}
+.a-eq .a-area{flex:1;min-height:0;position:relative}
+.a-eq .a-fundo{position:absolute;left:40px;right:0;top:0;bottom:var(--pe);background:var(--pn);border-radius:20px}
+.a-folha .pq.a-eq .curva{position:absolute;left:40px;top:0;width:calc(100% - 40px);height:calc(100% - var(--pe));margin:0;min-height:0;background:none;border-radius:20px;cursor:default;transition:none}
+.a-folha .pq.a-eq .esc{position:absolute;inset:0}
+.a-folha .pq.a-eq .faders{position:absolute;left:40px;top:0;width:calc(100% - 40px);height:100%;margin:0;padding:0;gap:0;background:none;border-radius:0;pointer-events:none}
+.a-folha .pq.a-eq .fd,.a-folha .pq.a-eq .kn{cursor:default}
+.a-folha .pq.a-eq .fd .po{box-shadow:inset 0 0 0 2px #77777f;transition:top .3s var(--curva)}
+.a-eq .fd .pe{transition:top .3s var(--curva),height .3s var(--curva)}
+.a-eq .resp path{transition:d .3s var(--curva)}
+.a-eq .pt{transition:transform .3s var(--curva)}
+.a-folha .pq.a-eq .pt .toque{cursor:pointer}
+.a-folha .pq.a-eq .vb{flex:none;margin-left:40px}
+.a-eq .vb .tps button,.a-folha .pq.a-eq .vb .tipo{pointer-events:none}
+.a-eq .vb .tps button:not(.on){color:var(--fg3)}
+.a-eq.estreito .fd .v{font-size:11px}.a-eq.estreito .fd small{font-size:12px}
+.a-nota{margin:0;font-size:12px;color:var(--fg3);line-height:1.45}
+/* actions */
+.a-rod{display:flex;align-items:center;gap:10px;padding:0 20px;border-top:1px solid rgba(255,255,255,.1)}
+/* footer buttons: no border, no fill, floating; the letters carry the colour and a faint glow (stacked zero-offset text-shadows, same layer count in
+   every state so it animates); on hover the glow widens to cover about the area a border would have. white = listen, grey = remove (2 states), red = cancel, accent = apply */
+.aq-b,.a-vivo{--gc:#fff;display:flex;align-items:center;height:40px;box-sizing:border-box;border:0;border-radius:20px;background:none;box-shadow:none;color:var(--gc);font:600 14px var(--fonte);cursor:pointer;white-space:nowrap;
+  text-shadow:0 0 6px color-mix(in srgb,var(--gc) 30%,transparent),0 0 14px color-mix(in srgb,var(--gc) 14%,transparent),0 0 0 transparent;transition:text-shadow .25s,color .2s,transform .1s,opacity .2s}
+.aq-b{padding:0 20px;justify-content:center}.a-vivo{gap:12px;padding:0 12px 0 18px;font-size:13px}
+.aq-b:hover,.a-vivo:hover{text-shadow:0 0 6px color-mix(in srgb,var(--gc) 75%,transparent),0 0 16px color-mix(in srgb,var(--gc) 55%,transparent),0 0 34px color-mix(in srgb,var(--gc) 40%,transparent)}
+.a-vivo,.a-vivo:hover,.a-vivo:active{--gc:rgba(245,245,247,.82);font-weight:500;text-shadow:none;filter:none;box-shadow:none;outline:0;cursor:default;transition:none;transform:none;user-select:none;-webkit-user-select:none}   /* plain option: no glow, no hand cursor (the switch inside keeps its own) */
+.aq-b:active{transform:scale(.97)}
+.aq-b.a-sem{--gc:#ff9f0a;margin-right:auto}.aq-b.a-sem.on{--gc:#ffc457;text-shadow:0 0 7px color-mix(in srgb,var(--gc) 55%,transparent),0 0 16px color-mix(in srgb,var(--gc) 32%,transparent),0 0 0 transparent}   /* on = the correction is taken off right now */
+.aq-b.a-sem.on:hover{text-shadow:0 0 6px color-mix(in srgb,var(--gc) 85%,transparent),0 0 16px color-mix(in srgb,var(--gc) 60%,transparent),0 0 34px color-mix(in srgb,var(--gc) 45%,transparent)}
+.aq-b.a-canc{--gc:#ff5f56}
+.aq-b.pri{--gc:var(--ac)}
+.aq-b:disabled{opacity:.35;pointer-events:none}
+.aq-b:focus-visible{outline:2px solid var(--fg2);outline-offset:2px}
+/* small windows */
+@media (max-width:1100px){.a-corpo{grid-template-columns:290px minmax(0,1fr)}.a-dir{padding:16px 18px 12px}.a-folha .pq.a-eq{gap:8px}.a-eq .a-pre{width:56px}.a-mini{width:52px}.a-it{gap:8px;padding:0 10px}}
+@media (max-width:860px){.a-corpo{grid-template-columns:260px minmax(0,1fr)}.a-mini{width:40px}}
+@media (max-height:640px){.a-folha{grid-template-rows:minmax(0,1fr) 60px}.a-esq{--pt:58px}.a-top{padding-top:12px;padding-bottom:12px}.aq-busca{height:34px}.a-dir{gap:8px;padding-top:12px;padding-bottom:8px}.a-cab h3{font-size:20px;line-height:26px}.a-opc{margin-top:4px;gap:6px}.a-opc .c-segmento button{height:22px}.a-sel{height:28px}.a-forca svg{width:50px;height:50px}.a-forca output{font-size:14px}.a-folha .pq.a-eq .fd .tr{margin:24px 0}.a-folha .pq.a-eq .fd .po{width:26px;height:44px;margin:-22px 0 0 -13px}.a-folha .pq.a-eq .fd .po::after{top:20px}.a-folha .pq.a-eq .vb [data-slot]{height:64px}.a-folha .pq.a-eq .vb .insp .kn svg{width:48px;height:48px}}
+@media (max-height:520px){.a-folha{height:calc(100vh - 48px);grid-template-rows:minmax(0,1fr) 52px}.a-esq{--pt:52px}.a-top{padding-top:8px;padding-bottom:10px}.a-cab p,.a-nota{display:none}.a-it small{font-size:11px}.a-it .n{font-size:13px}.a-forca svg{width:42px;height:42px}.a-forca span{display:none}.aq-b{height:36px;padding:0 16px}.a-folha .pq.a-eq.grafica{--pe:38px}.a-folha .pq.a-eq .fd .tr{margin:14px 0}.a-folha .pq.a-eq .fd .po{width:22px;height:28px;margin:-14px 0 0 -11px;border-radius:11px}.a-folha .pq.a-eq .fd .po::after{left:6px;right:6px;top:12px}.a-folha .pq.a-eq .fd small{margin-top:2px;line-height:18px}.a-folha .pq.a-eq .fd .v{line-height:16px}.a-folha .pq.a-eq .vb [data-slot]{height:50px}.a-folha .pq.a-eq .vb .insp .kn svg{width:38px;height:38px}.a-folha .pq.a-eq .vb .insp .kn b{font-size:12px;line-height:16px}.a-folha .pq.a-eq .vb .insp .kn .v{line-height:16px}}
+
+/* smallest window (800x450): long names pushed "Zerar" off the bar. The AutoEQ pill keeps its lit icon (name in the tooltip), the preset name shortens */
+@media (max-width:860px){.pq .topo .aq-pil>span{display:none}.pq .preset.eqp-bt .np{max-width:100px}}
+
+/* favourites + recent searches */
+.a-bi[hidden]{display:none}
+.a-favs svg{color:#ffd60a}
+.a-fav{flex:none;width:28px;height:28px;border:0;border-radius:14px;background:none;color:var(--fg3);display:grid;place-items:center;padding:0;cursor:pointer;transition:color .2s,background .2s,transform .1s}
+.a-fav svg{width:17px;height:17px;fill:none;transition:fill .2s}
+.a-fav:hover{background:rgba(255,255,255,.1);color:var(--fg2)}.a-fav:active{transform:scale(.9)}
+.a-fav.on{color:#ffd60a}.a-fav.on svg{fill:currentColor}
+.a-favs svg{fill:none}
+.a-pop .a-rolar{display:flex;flex-direction:column;max-height:180px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#444 transparent}
+.a-pop .a-rolar button{flex:none}
+.a-pbusca{box-sizing:border-box;min-width:0;border-radius:20px}
+.a-pbusca button svg{color:var(--fg3)}
+/* name of the correction line, written under the chart's left corner (14/12: replaces the top-bar legend) */
+.aq-ov .aq-nome{position:absolute;left:16px;bottom:3px;display:flex;align-items:center;gap:6px;font-size:11px;line-height:12px;color:var(--fg2);white-space:nowrap;animation:aq-sobe .4s var(--curva)}
+.aq-ov .aq-nome i{width:16px;height:0;border-top:2px dashed var(--fg2);opacity:.7}

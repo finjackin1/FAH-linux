@@ -1,0 +1,179 @@
+/* Preset manager (eq-presets.js), 03/Dec/2026. Frame, search, footer and buttons come from autoeq.css (.a-veu .a-folha .aq-busca .a-rod .aq-b). */
+/* top bar button: same size and look as the AutoEQ button beside it */
+.pq .preset.eqp-bt{height:34px;padding:0 12px;gap:8px;transition:background .2s,color .2s,transform .1s}
+.pq .preset.eqp-bt:hover{background:var(--controle-forte)}.pq .preset.eqp-bt:active{transform:scale(.97)}
+.pq .preset.eqp-bt svg{width:16px;height:16px;color:var(--fg2);flex:none;transition:color .2s}
+.pq .preset.eqp-bt .np{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pq .preset.eqp-bt .cad{color:var(--som)}
+.pq .preset.eqp-bt.ab{background:var(--som);color:#000}.pq .preset.eqp-bt.ab svg{color:#000}
+/* window */
+.p-folha{width:min(1080px,100vw - 32px);height:min(720px,100vh - 56px)}
+.p-corpo{grid-template-columns:320px minmax(0,1fr)}
+.p-lista h5{margin:12px 8px 6px;font-size:12px;font-weight:600;color:var(--fg3)}
+.p-lista h5:first-child{margin-top:4px}
+.p-vazio{margin:0 8px;font-size:12px;color:var(--fg3);line-height:1.45}
+.p-it{display:flex;align-items:center;gap:12px;min-height:52px;margin:0 6px 4px 0;padding:0 12px;box-sizing:border-box;border:1px solid transparent;border-radius:12px;cursor:pointer;transition:background .15s,border-color .15s;animation:aq-sobe .2s}
+.p-it:hover{border-color:#555}
+.p-it.sel{background:rgba(255,159,10,.14);border-color:var(--ac)}
+.p-it>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.p-it .n{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-it small{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--fg3);white-space:nowrap;overflow:hidden}
+.p-it small b{font-weight:400;color:var(--fg2);overflow:hidden;text-overflow:ellipsis}
+.p-it small svg{width:12px;height:12px;flex:none;color:var(--ac)}
+/* details */
+.p-dir{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#444 transparent}
+.p-cab{display:flex;align-items:flex-start;gap:16px}
+.p-cab .a-quem{flex:1 1 0;min-width:0}
+.p-cab h3{margin:0;min-width:0;font-size:28px;line-height:34px;font-weight:600;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-sub{margin:2px 0 0;font-size:13px;color:var(--fg3);transition:color .2s}.p-sub.erro{color:var(--perigo)}
+.p-ic{flex:none;width:32px;height:32px;border:0;border-radius:16px;background:none;color:var(--fg2);display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s}
+.p-ic:hover{background:#303034;color:var(--fg)}.p-ic svg{width:16px;height:16px}
+.p-nome{flex:1;min-width:0;max-width:440px;height:40px;box-sizing:border-box;padding:0 12px;border:1.5px solid var(--ac);border-radius:10px;background:#1b1b1f;color:var(--fg);font:600 24px var(--fonte);outline:0;animation:aq-sobe .15s}
+.p-nome.erro{border-color:var(--perigo)}
+.p-it.ap .n{color:var(--ac);text-shadow:0 0 6px color-mix(in srgb,var(--ac) 70%,transparent),0 0 16px color-mix(in srgb,var(--ac) 45%,transparent),0 0 30px color-mix(in srgb,var(--ac) 30%,transparent)}   /* the preset playing now glows, like the applied EQ in the AutoEQ list */
+.p-cad{flex:none;width:18px;display:grid;place-items:center;color:#30d158}.p-cad svg{width:15px;height:15px}
+/* name on the left; "Em uso", save and the "…" menu on the right, on the name's line */
+.p-acoes{flex:none;display:flex;align-items:center;gap:10px;height:34px}
+.p-acoes .aq-b{height:34px;padding:0 16px;font-size:13px}
+.p-mais.ab{background:var(--ac);color:#000}
+/* right-click menu: Windows 11 look (rounded, icon + text + key, separators, red delete last) */
+.p-menu{position:fixed;z-index:5;min-width:210px;padding:6px;box-sizing:border-box;border:1px solid #333338;border-radius:12px;background:#202023;box-shadow:0 12px 32px rgba(0,0,0,.6);animation:aq-sobe .12s}
+.p-menu button{display:flex;align-items:center;gap:12px;width:100%;height:36px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--fg);font:500 13px var(--fonte);text-align:left;cursor:pointer;outline:0}
+.p-menu button:hover,.p-menu button:focus-visible{background:#303034}
+.p-menu button svg{width:16px;height:16px;flex:none;color:var(--fg2)}
+.p-menu button span{flex:1}
+.p-menu kbd{font:12px var(--fonte);color:var(--fg3)}
+.p-menu hr{margin:5px 6px;border:0;border-top:1px solid #333338}
+.p-menu .p-perigo,.p-menu .p-perigo svg{color:var(--perigo)}
+.p-menu .p-perigo:hover,.p-menu .p-perigo:focus-visible{background:rgba(255,69,58,.16)}
+.p-folha .aq-b{display:inline-flex;align-items:center;gap:8px}
+.p-folha .aq-b svg{width:16px;height:16px;flex:none}
+.p-folha .aq-b.pri svg{color:#000}
+.p-graf{position:relative;flex:none;height:170px;border-radius:20px;background:#161618;overflow:hidden}
+.p-graf svg{position:absolute;inset:14px 0 22px;width:100%;height:calc(100% - 36px);fill:none}
+.p-graf path{vector-effect:non-scaling-stroke}
+.p-graf .z{stroke:#333}.p-graf .c{stroke:var(--ac);stroke-width:2;stroke-linejoin:round}
+.p-graf .q{stroke:#f5f5f7;stroke-opacity:.4;stroke-width:2;stroke-dasharray:6 5}
+.p-graf .y{position:absolute;left:10px;font-size:11px;color:var(--fg3)}
+.p-graf .pr{position:absolute;top:8px;right:12px;z-index:1;font-size:12px;color:var(--fg2);background:rgba(255,255,255,.07);border-radius:10px;padding:3px 10px}.p-graf .pr b{font-weight:600;color:var(--fg)}
+.p-graf .x{position:absolute;bottom:4px;transform:translateX(-50%);font-size:11px;color:var(--fg3)}
+/* footer: undo notice at the left */
+.p-aviso{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--fg2);opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .25s,transform .25s}
+.p-aviso.on{opacity:1;transform:none;pointer-events:auto}
+.p-aviso span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-aviso button{flex:none;height:30px;padding:0 12px;border:0;border-radius:15px;background:none;color:var(--ac);font:600 13px var(--fonte);cursor:pointer;transition:background .2s}
+.p-aviso button:hover{background:#222225}
+.p-folha .a-vivo{margin-left:6px}
+.p-it:focus-visible,.p-ic:focus-visible,.p-aviso button:focus-visible{outline:2px solid var(--fg2);outline-offset:2px}
+/* 04/12 favorites bar in the Equalizer header (telas/modulo.js .cab-x): same pills as the top bar, the one playing in orange */
+.eq-favs{display:flex;justify-content:flex-end;gap:6px;min-width:0;animation:aq-sobe .25s}
+.t-mod .fav{flex:0 1 auto;min-width:44px;max-width:160px;height:34px;padding:0 14px;border:0;border-radius:17px;background:var(--controle);color:var(--fg);font:600 13px var(--fonte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:background .2s,color .2s,transform .1s}
+.t-mod .fav:hover{background:var(--controle-forte)}.t-mod .fav:active{transform:scale(.97)}
+.t-mod .fav.on{background:var(--ac);color:#000}
+.t-mod .fav:focus-visible{outline:2px solid var(--fg2);outline-offset:2px}
+/* star of the details (the list rows use .a-fav from autoeq.css) */
+.p-fav{flex:none;width:30px;height:30px;margin-right:-6px;border:0;border-radius:15px;background:none;color:var(--fg3);display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .15s,background .2s,color .2s}
+.p-fav svg{width:16px;height:16px}
+.p-it:hover .p-fav,.p-it.sel .p-fav,.p-fav:focus-visible{opacity:1}
+.p-fav:hover{background:#303034;color:var(--fg)}
+.p-fav.on{opacity:1;color:var(--ac)}.p-fav.on svg{fill:currentColor}
+.p-ch .p-app,.p-pi .p-app{width:18px;height:18px;flex:none;object-fit:contain}
+.p-nota{margin:0 0 10px;font-size:12px;color:var(--fg3);line-height:1.45}.p-bl h4+.p-nota{margin-top:-4px}
+/* 14/12 "Quando ele entra": one row per way in (icon in its color, text, controls); chips with × take the thing out, dashed chips add */
+.p-q{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px;padding:12px 14px;box-sizing:border-box;border-radius:14px;background:#161618}
+.p-qi{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:16px;background:color-mix(in srgb,var(--sec) 16%,transparent);color:var(--sec)}.p-qi svg{width:18px;height:18px}
+.p-qt{flex:1 1 220px;min-width:0}.p-qt b{display:block;font-size:14px;font-weight:600}
+.p-qt small{display:block;font-size:12px;color:var(--fg3);line-height:1.4}.p-qt small.erro{color:var(--perigo)}
+.p-qc{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-left:44px;min-width:0}
+.p-q.inl .p-qc{flex:none;padding-left:0;justify-content:flex-end}
+.p-qc .p-esc{flex:1 1 100%;min-width:0}
+.p-ch.rem{cursor:default;padding-right:4px}.p-ch.rem:hover{background:color-mix(in srgb,var(--sec) 14%,transparent)}
+.p-ch.rem.aberto{border-color:var(--sec)}
+.p-chx{flex:none;width:24px;height:24px;border:0;border-radius:12px;background:none;color:var(--fg2);display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s}
+.p-chx svg{width:12px;height:12px;color:inherit}.p-chx:hover{background:rgba(255,255,255,.14);color:var(--fg)}.p-chx:focus-visible{outline:2px solid var(--fg2);outline-offset:1px}
+.p-ch.ab{background:var(--sec);color:#000}.p-ch.ab svg{color:#000}
+.p-menu small{display:block;font-size:12px;font-weight:400;color:var(--fg3)}
+.p-esc{border-radius:14px;background:#161618;padding:6px;animation:aq-sobe .2s}
+.p-esc-l{max-height:216px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#444 transparent}
+.p-pi{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:4px 10px;border:1px solid transparent;border-radius:10px;background:none;color:var(--fg);font:400 13px var(--fonte);text-align:left;cursor:pointer;transition:border-color .15s}
+.p-pi:hover{border-color:#555}
+.p-pi>span{flex:1;min-width:0}.p-pi b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p-pi small{display:block;font-size:12px;color:var(--fg3)}
+.p-esp{margin:8px 10px}
+.p-esc-r{display:flex;justify-content:flex-end;gap:8px;padding:6px 4px 2px}
+/* hotkey button: keys as kbd, pulsing while it listens (same look as Settings' hotkeys) */
+.p-tecla{flex:none;display:flex;align-items:center;gap:4px;min-width:72px;height:34px;justify-content:center;padding:0 10px;border:0;border-radius:17px;background:var(--controle);color:var(--fg2);font:600 13px var(--fonte);cursor:pointer;transition:background .2s}
+.p-tecla:hover{background:var(--controle-forte)}
+.p-tecla kbd{font:500 12px var(--fonte);color:var(--fg);background:#2a2a2e;border-radius:6px;height:22px;line-height:22px;padding:0 7px;min-width:14px;text-align:center;box-shadow:inset 0 -1px 0 rgba(0,0,0,.35)}
+.p-tecla.ouve{background:var(--ac);color:#000;animation:p-pulsa 1s infinite}
+.p-tecla.falhou kbd{background:#3a1d1d;color:#ffb4a8}
+@keyframes p-pulsa{50%{opacity:.7}}
+.p-fav:focus-visible,.p-add:focus-visible,.p-pi:focus-visible,.p-tecla:focus-visible{outline:2px solid var(--fg2);outline-offset:2px}
+/* small windows */
+@media (max-width:1100px){.p-corpo{grid-template-columns:280px minmax(0,1fr)}}
+@media (max-width:920px){.p-acoes .aq-b{padding:0 10px}.p-acoes .aq-b span{display:none}.p-cols{grid-template-columns:minmax(0,1fr);gap:12px}.p-corpo{grid-template-columns:250px minmax(0,1fr)}.p-it .a-mini{width:48px}}
+@media (max-height:640px){.p-graf{height:130px}.p-cab h3{font-size:22px;line-height:28px}}
+.p-sl-d{animation:p-sl-d .25s var(--curva)}.p-sl-e{animation:p-sl-e .25s var(--curva)}
+@keyframes p-sl-d{from{opacity:0;transform:translateX(24px)}}@keyframes p-sl-e{from{opacity:0;transform:translateX(-24px)}}
+.p-escolha{max-height:min(360px,calc(100vh - 80px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:#444 transparent;min-width:220px;max-width:300px}
+.p-escolha h6{margin:6px 12px 2px;font-size:12px;font-weight:600;color:var(--fg3)}
+.p-escolha i{width:16px;height:16px;flex:none}
+.p-escolha .atual,.p-escolha .atual svg{color:var(--ac)}
+.p-escolha span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 14/12 "Predefinições" window: 5 sections on top (sources in eq-presets.js). A section's color shows on its tab icon, the chosen tab's
+   underline and that section's own accents (--ac set on .p-veu); never alone: always with the icon and the name */
+.p-folha{grid-template-rows:auto minmax(0,1fr) 68px}
+.p-nav{display:flex;gap:4px;padding:12px 16px 0;border-bottom:1px solid rgba(255,255,255,.1);overflow:hidden}
+.p-nav button{position:relative;flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:8px;height:40px;margin-bottom:8px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--fg2);font:600 13px var(--fonte);white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+.p-nav button span{overflow:hidden;text-overflow:ellipsis}
+.p-nav button svg{width:18px;height:18px;flex:none;color:var(--sec);opacity:.7;transition:opacity .15s}
+.p-nav button:hover{background:#1b1b1f;color:var(--fg)}.p-nav button:hover svg{opacity:1}
+.p-nav button.on{background:#232326;color:var(--fg)}.p-nav button.on svg{opacity:1}
+.p-nav button::after{content:'';position:absolute;left:14px;right:14px;bottom:-9px;height:3px;border-radius:2px;background:var(--sec);transform:scaleX(0);transition:transform .25s var(--curva)}
+.p-nav button.on::after{transform:none}
+.p-nav button:focus-visible{outline:2px solid var(--fg2);outline-offset:2px}
+.p-secs{position:relative;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);overflow:hidden}
+[data-pag][hidden]{display:none!important}
+/* footer: "Aplicar ao selecionar" and "Usar este preset" only on Presets; AutoEQ brings its own footer */
+.p-veu:not([data-aba=presets]) .p-folha>.a-rod .a-vivo,.p-veu:not([data-aba=presets]) .p-folha>.a-rod [data-a=usar]{display:none}
+.p-veu[data-aba=aq] .p-folha{grid-template-rows:auto minmax(0,1fr) 0}.p-veu[data-aba=aq] .p-folha>.a-rod{display:none}
+.p-aqhost{min-height:0;display:grid}
+.aq-dentro{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) 68px}
+/* preset details (14/12): blocks "O que muda ao usar" (2x2 cards) and "Quando ele entra" (chips in the color of the section that changes them) */
+.p-bl{margin-top:18px}.p-bl h4{margin:0 0 8px;font-size:15px;font-weight:600}
+/* stacked-effect toggles under the graph: on = accent tint + check, off = grey */
+.p-efs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.p-ef{display:inline-flex;align-items:center;justify-content:center;width:40px;height:36px;padding:0;box-sizing:border-box;border:1px solid #3a3a3e;border-radius:18px;background:none;color:var(--fg3);cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .1s}
+.p-ef svg{width:18px;height:18px;flex:none}
+.p-ef:hover{border-color:#666;color:var(--fg2)}.p-ef:active{transform:scale(.97)}
+.p-ef.on{color:var(--ac);border-color:color-mix(in srgb,var(--ac) 55%,transparent);background:color-mix(in srgb,var(--ac) 14%,transparent)}.p-ef.on:hover{background:color-mix(in srgb,var(--ac) 24%,transparent)}
+.p-ef:focus-visible{outline:2px solid var(--fg2);outline-offset:2px}
+.p-ch{display:inline-flex;align-items:center;gap:8px;max-width:100%;height:36px;padding:0 14px 0 12px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--sec) 45%,transparent);border-radius:18px;background:color-mix(in srgb,var(--sec) 14%,transparent);color:var(--fg);font:600 13px var(--fonte);cursor:pointer;transition:background .2s,border-color .2s,transform .1s}
+.p-ch svg{width:16px;height:16px;flex:none;color:var(--sec)}.p-ch span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-ch:hover{background:color-mix(in srgb,var(--sec) 24%,transparent)}.p-ch:active{transform:scale(.97)}
+.p-ch.vazio{border-style:dashed;border-color:#3a3a3e;background:none;color:var(--fg2);font-weight:500}.p-ch.vazio:hover{border-color:var(--sec);color:var(--fg)}
+.p-ch:focus-visible{outline:2px solid var(--fg2);outline-offset:2px}
+.p-acoes .p-fav{opacity:1;width:32px;height:32px;margin:0}.p-acoes .p-fav.on{color:#ffd600}
+.p-it{gap:10px}
+/* top bar: "Predefinições" + the preset playing */
+.pq .preset.eqp-bt .eqp-r{font-weight:600}
+.pq .preset.eqp-bt .np{color:var(--fg2);font-weight:500}.pq .preset.eqp-bt.ab .np{color:#000}
+@media (max-width:1100px){.p-nav button{padding:0 10px}}
+@media (max-height:640px){.p-folha{grid-template-rows:auto minmax(0,1fr) 60px}.p-nav{padding-top:8px}.p-nav button{height:34px;margin-bottom:6px}.p-nav button::after{bottom:-7px}.aq-dentro{grid-template-rows:minmax(0,1fr) 60px}}
+@media (max-height:520px){.p-folha{grid-template-rows:auto minmax(0,1fr) 52px}.aq-dentro{grid-template-rows:minmax(0,1fr) 52px}}
+/* the section color also tints the window glow, the chosen row and the AutoEQ knob glow (same tones as the orange ones in autoeq.css) */
+.p-folha{background:radial-gradient(900px 420px at 60% 0,color-mix(in srgb,var(--ac) 9%,transparent),transparent 70%),#0b0b0c}
+.p-veu .a-it.sel,.p-veu .p-it.sel{background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.p-veu .a-forca .va{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ac) 70%,transparent))}
+/* notices while this window is open: above its footer, never over the section tabs */
+body:has(.p-veu) .aq-aviso{top:auto;bottom:96px}
+/* X of the window (top right): red, no border, glows like the footer buttons (drop-shadow does for a drawn icon what text-shadow does for letters) */
+.p-folha{position:relative}
+.p-x{position:absolute;top:12px;right:14px;z-index:6;width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;border-radius:20px;background:none;color:#ff2d55;cursor:pointer;
+  filter:drop-shadow(0 0 3px rgba(255,45,85,.3)) drop-shadow(0 0 7px rgba(255,45,85,.14)) drop-shadow(0 0 0 transparent);transition:filter .25s,transform .1s}
+.p-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.p-x:hover{filter:drop-shadow(0 0 3px rgba(255,45,85,.75)) drop-shadow(0 0 8px rgba(255,45,85,.55)) drop-shadow(0 0 17px rgba(255,45,85,.4))}
+.p-x:active{transform:scale(.94)}
+@media (max-height:640px){.p-x{top:8px;width:34px;height:34px}}
+/* 14/12: the row has star + lock slot + curve like the AutoEQ list, so the list column is a bit wider and the curve a bit shorter to leave room for the name */
+.p-corpo{grid-template-columns:350px minmax(0,1fr)}
+.p-it{gap:8px}.p-it .a-mini{width:60px}.p-cad{width:16px}

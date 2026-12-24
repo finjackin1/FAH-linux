@@ -1,0 +1,92 @@
+FAH - Avisos de terceiros
+=========================
+
+O FAH usa os componentes abaixo. Cada um continua sob a licença do seu
+autor. O FAH em si é distribuído sob a GNU General Public License v3.0
+(arquivo LICENSE).
+
+
+1. BIBLIOTECAS (distribuídas junto com o programa)
+--------------------------------------------------
+
+.NET 10 Runtime
+  MIT License
+  Copyright (c) .NET Foundation and Contributors
+  https://github.com/dotnet/runtime
+
+NAudio.Core 2.2.1
+  MIT License
+  Copyright (c) Mark Heath and contributors
+  https://github.com/naudio/NAudio
+
+ONNX Runtime 1.31.1
+  MIT License
+  Copyright (c) Microsoft Corporation
+  https://github.com/microsoft/onnxruntime
+  Avisos das dependências: modulos/onnxruntime-ThirdPartyNotices.txt
+
+System.Numerics.Tensors 9.0.0
+  MIT License
+  Copyright (c) .NET Foundation and Contributors
+  https://github.com/dotnet/runtime
+
+WebRTC AGC2 (nivelador e limitador da voz, traduzido para C# em FAH.Microfone.dll)
+  BSD 3-Clause License
+  Copyright (c) 2011, The WebRTC project authors
+  https://webrtc.googlesource.com/src (modules/audio_processing/agc2)
+  Texto completo: modulos/webrtc-LICENSE.txt
+
+
+2. MODELOS
+----------
+
+DPDFNet-2 48 kHz (dpdfnet2_48khz_hr.onnx, limpeza do microfone)
+  Apache License 2.0
+  Copyright (c) Ceva Inc.
+  https://github.com/ceva-ip/DPDFNet , https://huggingface.co/Ceva-IP/DPDFNet
+  Texto completo: modulos/dpdfnet-LICENSE.txt
+
+Silero VAD v5 (silero_vad.onnx, detecção de voz)
+  MIT License
+  Copyright (c) 2020-present Silero Team
+  https://github.com/snakers4/silero-vad
+  Texto completo: modulos/silero-LICENSE.txt
+
+Detector de tosse e espirro do FAH (tosse.onnx)
+  Rede treinada pelo projeto FAH; pesos sob CC BY-SA 4.0 (parte dos dados de treino é CC BY-SA 4.0).
+  Dados de treino (nenhuma gravação é distribuída):
+  - COUGHVID v3, L. Orlandic, T. Teijeiro, D. Atienza (EPFL), CC BY 4.0, https://zenodo.org/records/7024894
+  - VocalSound, Y. Gong, J. Yu, J. Glass (MIT), CC BY-SA 4.0, https://github.com/YuanGongND/vocalsound
+  - LibriSpeech dev-clean, V. Panayotov, G. Chen, D. Povey, S. Khudanpur, CC BY 4.0, https://www.openslr.org/12
+  - FSD50K (só clipes CC0 e CC BY), E. Fonseca et al., https://zenodo.org/records/4060432
+  Texto completo: modulos/tosse-LICENSE.txt
+
+WeSpeaker CAM++ VoxCeleb (wespeaker.onnx, "Só a minha voz")
+  Ferramenta Apache License 2.0 (https://github.com/wenet-e2e/wespeaker); pesos treinados no VoxCeleb (CC BY 4.0,
+  Nagrani, Chung, Zisserman et al.). Exportação ONNX sem mudanças: https://huggingface.co/csukuangfj/speaker-embedding-models
+  Texto completo: modulos/wespeaker-LICENSE.txt
+
+
+3. DADOS
+--------
+
+AutoEq (lista de correções por fone, ui/dados/autoeq.js)
+  MIT License
+  Copyright (c) Jaakko Pasanen
+  https://github.com/jaakkopasanen/AutoEq
+
+MIT KEMAR (medições de cabeça, Som 7.1)
+  Bill Gardner e Keith Martin, MIT Media Lab, 1994
+  https://sound.media.mit.edu/resources/KEMAR.html
+
+SADIE II (medições de cabeça, Som 7.1)
+  Apache License 2.0
+  University of York
+  https://www.york.ac.uk/sadie-project/database.html
+
+
+4. PROGRAMAS DO SISTEMA (não vão junto com o FAH)
+-------------------------------------------------
+
+PipeWire, WirePlumber, libpulse, Python, PyGObject, GTK 4 e WebKitGTK são
+usados do seu sistema, cada um com a própria licença.

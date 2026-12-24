@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>FAH.Microfone</AssemblyName>
+    <RootNamespace>FAH.Microfone</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\FAH.Contrato\FAH.Contrato.csproj" Private="false" />
+    <!-- noise suppressor runs on ONNX Runtime (MIT) -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.31.1" />
+    <!-- 11/12 DPDFNet-2 48 kHz HR (Apache-2.0, github ceva-ip/DPDFNet, huggingface Ceva-IP/DPDFNet onnx/) -->
+    <EmbeddedResource Include="dados\dpdfnet2_48khz_hr.onnx" LogicalName="dpdfnet2_48khz_hr.onnx" />
+    <!-- 31/10 Silero VAD v5 (MIT, github snakers4/silero-vad): the voice gate's speech detector -->
+    <EmbeddedResource Include="dados\silero_vad.onnx" LogicalName="silero_vad.onnx" />
+    <!-- 05/12 FAH cough/sneeze CNN (trained on COUGHVID CC BY 4.0, VocalSound CC BY-SA 4.0, LibriSpeech CC BY 4.0, FSD50K CC0/CC-BY clips) -->
+    <EmbeddedResource Include="dados\tosse.onnx" LogicalName="tosse.onnx" />
+    <!-- 04/12 WeSpeaker CAM++ VoxCeleb (Apache-2.0 toolkit, CC BY 4.0 weights; sherpa-onnx export): "Só a minha voz" speaker gate -->
+    <EmbeddedResource Include="dados\wespeaker.onnx" LogicalName="wespeaker.onnx" />
+  </ItemGroup>
+  <!-- module .dll + its ONNX Runtime (managed + native) go to the host's modulos\ folder -->
+  <Target Name="CopiaParaHost" AfterTargets="Build">
+    <ItemGroup>
+      <Ort Include="$([MSBuild]::EnsureTrailingSlash($(NuGetPackageRoot)))microsoft.ml.onnxruntime.managed\1.31.1\lib\net8.0\Microsoft.ML.OnnxRuntime.dll" />
+      <Ort Include="$([MSBuild]::EnsureTrailingSlash($(NuGetPackageRoot)))microsoft.ml.onnxruntime\1.31.1\runtimes\linux-x64\native\libonnxruntime.so" />
+      <Ort Include="$([MSBuild]::EnsureTrailingSlash($(NuGetPackageRoot)))microsoft.ml.onnxruntime\1.31.1\runtimes\linux-x64\native\libonnxruntime_providers_shared.so" />
+      <Ort Include="$([MSBuild]::EnsureTrailingSlash($(NuGetPackageRoot)))system.numerics.tensors\9.0.0\lib\net9.0\System.Numerics.Tensors.dll" />
+      <Ort Include="dados\dpdfnet-LICENSE.txt" />
+      <Ort Include="dados\webrtc-LICENSE.txt" />
+      <Ort Include="dados\silero-LICENSE.txt" />
+      <Ort Include="dados\tosse-LICENSE.txt" />
+      <Ort Include="dados\wespeaker-LICENSE.txt" />
+    </ItemGroup>
+    <Copy SourceFiles="$(TargetPath);@(Ort)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\FAH\bin\$(Configuration)\net10.0\modulos" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

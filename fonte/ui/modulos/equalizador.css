@@ -1,0 +1,93 @@
+/* Equalizer, current layout + Poweramp finish. Loaded after the module styles.
+   Calm screen (03/12): 1st handles/points, 2nd curve and names, 3rd spectrum and scale; texts never over the chart. */
+@property --lin{syntax:'<number>';inherits:true;initial-value:.55}
+.tela.t-mod:has(.pq){background:#000}
+.tela.t-mod:has(.pq) header .sub{display:none}
+body:has(.tela:not(.fora) .pq) .barra{background:#000}
+/* rows: top bar, content (the AutoEQ legend lives in the title row, so it never moves anything) */
+.corpo .pq{--kbg:#202023;--krim:#48484e;--kind:#d8d8dc;--pn:#161618;position:relative;gap:0 16px;grid-template-columns:96px minmax(0,1fr) 264px;grid-template-rows:auto minmax(0,1fr)}
+.corpo .pq:has(>.vm){grid-template-columns:96px minmax(0,1fr) 270px}
+.corpo .pq>.painel,.corpo .pq>.baixo{display:contents}
+/* top bar: only preset and mode have a background, the rest shows it on hover */
+.pq .topo{grid-column:1/4;grid-row:1;height:40px;margin-bottom:12px;flex-wrap:nowrap;position:relative;z-index:5;min-width:0}
+.pq:has(>.vm) .topo{grid-column:1/3}
+.pq .topo .preset,.pq .topo .bt,.pq .topo .aq-bt,.pq .topo .aq-pil{height:40px;margin:0;padding:0 16px;border-radius:20px;background:none;color:var(--fg);font:600 14px var(--fonte);display:flex;align-items:center;gap:8px;white-space:nowrap;flex:none;transition:background .2s,color .2s}
+.pq .topo .preset{background:#222225}
+.pq .topo button:hover{background:#303034}
+.pq .topo .preset{min-width:168px;flex:0 1 auto}.pq .np{max-width:190px;overflow:hidden;text-overflow:ellipsis;margin-right:auto;white-space:pre}
+.pq .seta{width:12px;height:12px;fill:none;stroke:var(--fg2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pq .topo .aq-pil span{max-width:110px}
+.pq .topo .vinc{flex:0 1 auto;min-width:56px}.pq .topo .vinc span{overflow:hidden;text-overflow:ellipsis;max-width:190px}.pq .topo .vinc svg{width:16px;height:16px;color:var(--fg2)}
+.pq .topo .bt:active,.pq .topo .bt.seg{background:#303034;color:var(--ac)}
+/* Mover tudo: everything that moves together is lit in the side color (graphic sliders / bands that are ON) */
+.pq .fd .po{transition:box-shadow .2s}.pq .curva .alca{transition:fill .2s}
+.pq.todos .fd[data-k^="g."] .po,.pq.todos [data-card]:not(.off):not(.sem) .fd[data-k$=".g"] .po{box-shadow:inset 0 0 0 2px var(--ac)}
+.pq.todos .curva .pt:not(.off):not(.sem) .alca{fill:currentColor}
+/* Mover tudo (side color) and Zerar (red) = tinted pills set apart from the mode / A-B group by a thin divider; each color says its function */
+.pq .topo .tsep{width:1px;height:22px;background:var(--linha,#333);margin:0 6px;flex:none}
+.pq .topo .bt.acao{gap:7px;padding:0 16px 0 12px}.pq .topo .bt.acao svg{width:18px;height:18px;flex:none}
+.pq .topo .bt.copia:disabled{opacity:.4;cursor:default;pointer-events:auto}
+.pq .topo .bt.mover{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}
+.pq .topo .bt.mover:hover{background:color-mix(in srgb,var(--ac) 26%,transparent)}
+.pq .topo .bt.mover.seg,.pq .topo .bt.mover:active{background:var(--ac);color:#000}
+.pq .topo .bt.zerar{background:color-mix(in srgb,var(--perigo) 16%,transparent);color:var(--perigo)}
+.pq .topo .bt.zerar:hover{background:color-mix(in srgb,var(--perigo) 26%,transparent)}
+.pq .topo .bt.zerar:active{background:var(--perigo);color:#000}
+@media (max-width:1100px){.pq .topo .bt.acao span{display:none}.pq .topo .bt.acao{padding:0 12px}}
+.pq .topo .vinc.seg{background:none}.pq .topo .vinc.seg:hover{background:#303034}.pq .topo .vinc.seg svg{color:var(--ac)}
+.pq .topo .c-segmento,.pq .abas .c-segmento{height:40px;padding:0;border-radius:20px;background:#222225}
+.pq .topo .c-segmento button,.pq .abas .c-segmento button{height:40px;padding:0 18px;border-radius:20px;font:600 14px var(--fonte);color:var(--fg2)}
+.pq .topo .c-segmento button.on,.pq .abas .c-segmento button.on{background:#f5f5f7;color:#111;box-shadow:none}
+.pq .nome-preset{height:40px;margin:0;border-radius:20px;font-size:14px;padding:0 16px}
+.pq .pop{border-radius:16px;background:#222225;border:1px solid #38383d;max-height:440px;overflow-y:auto}.pq .pop div{min-height:40px;padding:0 12px;border-radius:10px;display:flex;align-items:center;font-size:14px}.pq .pop .x{width:40px;height:40px;margin-right:-12px;font-size:18px}.pq .pop div:hover,.pq .pop div.foco{color:#111}
+/* switches next to what they control */
+.pq .tg{border:0;background:none;padding:0;min-height:40px;min-width:44px;color:var(--fg);font:600 14px var(--fonte);letter-spacing:0;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;border-radius:10px}
+.pq .tg.on{background:none;color:var(--fg)}.pq .tg:not(.on) span{color:var(--fg2)}
+.pq .tg i{width:44px;height:24px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--fg3);position:relative;flex:none;transition:background .25s}
+.pq .tg i::after{content:"";position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;background:var(--fg2);transition:left .25s var(--curva)}
+.pq .tg.on i{background:var(--ac);box-shadow:none}.pq .tg.on i::after{left:24px;background:#111}
+.pq button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* preamp column background */
+.pq .fpre{grid-column:1;grid-row:2;background:var(--pn);border-radius:20px}
+/* chart: 40 px gutter for the scale on the left, 48 px band for frequency and value below (parametric: names + strip) */
+.pq .som,.pq .curva{grid-column:2;grid-row:2;align-self:start;width:calc(100% - 40px);height:calc(100% - 48px);margin:0 0 0 40px;border-radius:20px;min-height:0;min-width:0;transition:height .3s var(--curva)}
+.pq:has(.vb) .som,.pq:has(.vb) .curva{height:calc(100% - 108px)}
+.pq .som{background:var(--pn);pointer-events:none;--sp:.16;--sp-mais:.28}
+.pq .curva{background:none;color:var(--ac);pointer-events:none;transition:height .3s var(--curva),--lin .2s}.pq:has(.vb) .curva{pointer-events:auto;cursor:crosshair;touch-action:none}
+.pq.mexendo .curva{--lin:1}.pq .curva .resp path{stroke-opacity:var(--lin)}
+.pq .curva .zero{stroke:rgba(255,255,255,.14)}
+.pq .esc{grid-column:2;grid-row:2;position:relative;min-height:0;min-width:0;pointer-events:none;font:12px/16px var(--fonte);color:var(--fg3);font-variant-numeric:tabular-nums}
+.pq .esc span{position:absolute;white-space:nowrap}.pq .esc .y{left:0;width:32px;text-align:right;transform:translateY(-50%)}.pq .esc .x{transform:translateX(-50%)}
+.tela.t-mod:has(.pq) header{position:relative}
+/* bars */
+.pq .baixo>.faders{grid-column:1/3;grid-row:2;padding:0!important;background:none;gap:0;position:relative;min-height:0}.pq .baixo>.faders{pointer-events:none}.pq .faders>.fd{pointer-events:auto}
+.pq .fd{gap:0;min-width:0}.pq .fd.pre{background:none;width:96px;padding:0;margin:0 56px 0 0}
+.pq .fd .tr{order:1;width:4px;margin:32px 0;background:none}
+.pq .fd .tr::after{content:"";position:absolute;inset:-16px 1px;border-radius:1px;background:rgba(255,255,255,.12)}
+.pq .fd .tr::before{content:none}
+.pq .fd .pe{left:1px;right:1px;background:var(--ac);opacity:.4;z-index:1;transition:opacity .2s}.pq .fd.ar .pe{opacity:1}
+.pq .fd .po{z-index:2;width:30px;height:56px;margin:-28px 0 0 -15px;border-radius:15px;background:#2a2a2f;box-shadow:inset 0 0 0 2px #77777f}
+.pq .fd .po::after{left:8px;right:8px;top:26px;height:4px;border-radius:2px}
+.pq .fd:hover .po{box-shadow:inset 0 0 0 2px #a0a0a8}.pq .fd.ar .po{box-shadow:inset 0 0 0 2px var(--ac)}
+.pq .fd small{order:2;margin-top:8px;font:700 14px/20px var(--fonte);color:var(--fg)}.pq .fd .v{order:3;font:12px/18px var(--fonte);color:var(--fg2);margin-bottom:2px}
+/* bass and treble together on top, limit right under them (ceiling at 0 dB = off) */
+.pq .tone{grid-column:3;grid-row:2;width:auto;background:var(--pn);border-radius:20px;padding:16px;display:flex;flex-direction:column;justify-content:flex-start;align-content:normal;gap:0;min-height:0;transition:opacity .2s,visibility .2s}
+.pq .tone .par{display:flex;justify-content:space-around;align-items:center;flex:1;margin:0}/* two equal halves, knobs centred in each: no empty tail under Limite */
+.pq .kn{gap:0;min-width:0}.pq .kn svg{width:80px;height:80px;color:var(--ac)}.pq .kn svg>*{pointer-events:none}/* arcs are redrawn on every press: the svg itself takes the clicks, so double click survives */.pq .kn b{font:700 14px/20px var(--fonte);color:var(--fg)}.pq .kn .v{font:12px/18px var(--fonte);color:var(--fg2)}
+.pq .tone .lim{border-top:1px solid #2c2c30;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.pq .tone{container-type:size}.pq .tone .kn svg{width:clamp(72px,50cqh - 76px,104px);height:auto;aspect-ratio:1}
+/* parametric: numbered points on the curve (strip lives in eq-bandas.js) */
+.pq .curva .alca,.pq .curva .alca.sel{fill:#8a8a92;stroke:#161618;stroke-width:2}.pq .curva .alca.sel{fill:currentColor}
+.pq .curva .toque{fill:transparent;cursor:grab}.pq .curva .alca{pointer-events:none}.pq .curva .dica{pointer-events:none}.pq .curva .dica rect{fill:#303034}.pq .curva .dica text{fill:var(--fg);font:600 13px var(--fonte);text-anchor:middle;white-space:pre;font-variant-numeric:tabular-nums}
+.pq .curva text.nu{fill:#111;font:700 12px var(--fonte);text-anchor:middle;pointer-events:none}
+/* mic: one right panel, "Tom | Voz" on top of it (both stay in place so the voice meter keeps updating) */
+.corpo .pq>.abas{grid-column:3;grid-row:1}.pq>.abas .c-segmento{display:flex}.pq>.abas .c-segmento button{flex:1}
+.corpo .pq>.vm{grid-column:3;grid-row:2;gap:12px;min-height:0;transition:opacity .2s,visibility .2s}
+.corpo .pq:not(:has(>.abas [data-v=voz].on))>.vm,.pq:has(>.abas [data-v=voz].on) .tone{opacity:0;visibility:hidden}
+.corpo .vm>.painel{background:var(--pn);border-radius:20px;padding:16px}.corpo .vm>.painel h4{text-transform:none;letter-spacing:0;font-size:16px;color:var(--fg)}.vm .c-linha{font-size:14px;min-height:48px}.vm .nivel{background:#000}
+/* 14/12 top bar: mode = 2 icons, A/B = 2 letters (same pill look as the mode segment), preset button without the active name */
+.pq .topo .preset.eqp-bt{min-width:0}
+.pq .topo .c-segmento button:has(>svg){padding:0 15px;display:flex;align-items:center}.pq .topo .c-segmento button>svg{width:19px;height:19px;display:block}
+.pq .topo .abg{height:40px;width:40px;padding:0;border:0;border-radius:20px;background:#f5f5f7;color:#111;font:700 15px var(--fonte);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;transition:background .2s,color .2s}
+.pq .topo .abg.b{background:#ff9f0a;color:#000}
+.pq .topo .abg.apagado{background:#222225;color:var(--fg3);cursor:default}

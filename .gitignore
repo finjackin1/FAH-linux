@@ -1,0 +1,17 @@
+# personal settings, logs and internal notes never leave the PC
+usuario/
+docs/
+dist/
+bin/
+obj/
+CLAUDE.md
+AGENTS.md
+__pycache__/
+estado.json*
+*.log
+*.bak
+*.zip
+*.tar.gz
+.vs/
+.vscode/
+.idea/

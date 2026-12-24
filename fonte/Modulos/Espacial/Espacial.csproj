@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>FAH.Espacial</AssemblyName>
+    <RootNamespace>FAH.Espacial</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\FAH.Contrato\FAH.Contrato.csproj" Private="false" />
+    <!-- MIT KEMAR HRIRs (public); + SADIE II real heads (York, Apache 2.0, ferramentas\sadie_para_npz.py) -->
+    <EmbeddedResource Include="dados\hrtf_*.npz" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- module .dll goes to the host's modulos\ folder -->
+  <Target Name="CopiaParaHost" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\FAH\bin\$(Configuration)\net10.0\modulos" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

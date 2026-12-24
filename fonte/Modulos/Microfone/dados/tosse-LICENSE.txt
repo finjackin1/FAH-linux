@@ -1,0 +1,10 @@
+tosse.onnx - FAH cough / sneeze / throat-clearing / sniff and laugh detector (two small CNNs in one graph, each over an 80-band log fbank of the last 0.5 s, 2 outputs).
+Trained by the FAH project. The weights are released under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/),
+because part of the training data is CC BY-SA 4.0. CC BY-SA 4.0 is one-way compatible with GPLv3.
+
+Training data (audio mixed and augmented; no recording is shipped):
+- COUGHVID crowdsourcing dataset v3, L. Orlandic, T. Teijeiro, D. Atienza (EPFL), CC BY 4.0. https://zenodo.org/records/7024894
+- VocalSound, Y. Gong, J. Yu, J. Glass (MIT), CC BY-SA 4.0. https://github.com/YuanGongND/vocalsound
+- LibriSpeech dev-clean, V. Panayotov, G. Chen, D. Povey, S. Khudanpur, CC BY 4.0. https://www.openslr.org/12
+- FSD50K (eval split, only clips under CC0 or CC BY), E. Fonseca et al. (MTG-UPF / Freesound). https://zenodo.org/records/4060432
+  Per-clip authors and licenses: FSD50K.metadata/eval_clips_info_FSD50K.json in that record.
