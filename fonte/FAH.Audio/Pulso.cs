@@ -164,6 +164,9 @@ public static unsafe class Pulso
     static float V(IntPtr b, int o) { int n = Marshal.ReadByte(b, o); uint m = 0; for (int i = 0; i < n && i < 32; i++) m = Math.Max(m, U(b, o + 4 + 4 * i)); return m / 65536f; }
     static int Bits(int f) => f switch { 0 or 1 or 2 => 8, 3 or 4 => 16, 9 or 10 or 11 or 12 => 24, _ => 32 };
 
+    /// <summary>The sound server is PipeWire (it answers as "PulseAudio (on PipeWire x.y)"), not the original PulseAudio.</summary>
+    public static bool EhPipeWire { get { string n = ""; if (Garantir()) Fazer(u => pa_context_get_server_info(ctx, &NoServidor, u), i => n = S(i, 24)); return n.Contains("PipeWire", StringComparison.OrdinalIgnoreCase); } }
+
     /// <summary>Reads everything again now (after a change FAH made; events do the rest).</summary>
     public static void Ler()
     {
@@ -340,6 +343,19 @@ public sealed unsafe class Corrente : IDisposable
     public Action<Span<float>>? Preencher;
     public Action? Perdeu;
     bool aberta;
+    Nativo? nativo;                    // 25/12: this stream runs straight on PipeWire (Nativo.cs); everything below is then unused
+    static readonly bool soPulse = Environment.GetEnvironmentVariable("FAH_SOM_PULSE") == "1";
+    public static Action<string>? Log;
+    static bool avisou;
+
+    /// <summary>Straight on PipeWire, or null = could not: the caller opens it through libpulse as before.</summary>
+    static Corrente? Direto(Func<Nativo> abrir, int canais)
+    {
+        if (soPulse) return null;
+        try { return new Corrente(abrir(), canais); }
+        catch (Exception e) { if (!avisou) { avisou = true; Log?.Invoke("som direto no PipeWire não abriu, usando o PulseAudio: " + e.Message); } return null; }
+    }
+    Corrente(Nativo n, int canais) { nativo = n; Canais = canais; }
 
     [StructLayout(LayoutKind.Sequential)] struct Spec { public int Formato; public uint Taxa; public byte Canais; }
     [StructLayout(LayoutKind.Sequential)] struct Attr { public uint Max, Alvo, Pre, Min, Frag; }
@@ -364,8 +380,9 @@ public sealed unsafe class Corrente : IDisposable
 
     /// <summary>disp = source name, or "sink.monitor". sessao = record only this program stream (copy of what it plays).
     /// pico = peak values only (meters), one per 1/taxa s.</summary>
-    public static Corrente Gravar(string rotulo, string? disp, int taxa, int canais, Action<ReadOnlySpan<float>> chegou, Action? perdeu = null, uint? sessao = null, bool pico = false, int fragMs = 10)
+    public static Corrente Gravar(string rotulo, string? disp, int taxa, int canais, Action<ReadOnlySpan<float>> chegou, Action? perdeu = null, uint? sessao = null, bool pico = false, int fragMs = 10, Action<bool>? pausou = null, bool passivo = false)
     {
+        if (disp != null && sessao == null && !pico && taxa == 48000 && Direto(() => Nativo.Gravar(rotulo, disp, canais, chegou, perdeu, pausou, passivo), canais) is { } n) return n;
         var c = new Corrente(canais) { Chegou = chegou, Perdeu = perdeu };
         c.Abrir(rotulo, disp, taxa, sessao, true, (pico ? Pico : Latencia) | NaoMover, pico ? 1 : fragMs);
         return c;
@@ -373,6 +390,7 @@ public sealed unsafe class Corrente : IDisposable
 
     public static Corrente Tocar(string rotulo, string disp, int taxa, int canais, Action<Span<float>> preencher, Action? perdeu = null, int alvoMs = 20)
     {
+        if (taxa == 48000 && Direto(() => Nativo.Tocar(rotulo, disp, canais, preencher, perdeu), canais) is { } n) return n;
         var c = new Corrente(canais) { Preencher = preencher, Perdeu = perdeu };
         c.Abrir(rotulo, disp, taxa, null, false, Latencia | NaoMover, alvoMs);
         return c;
@@ -453,6 +471,7 @@ public sealed unsafe class Corrente : IDisposable
 
     public void Dispose()
     {
+        if (nativo is { } n) { nativo = null; n.Dispose(); return; }
         if (!eu.IsAllocated) return;
         Pulso.pa_threaded_mainloop_lock(meuLaco);
         aberta = false;

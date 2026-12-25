@@ -10,7 +10,7 @@ public sealed class Fft
 {
     public readonly int N;
     readonly int[] troca;                       // pairs (i, j) of the bit reversal, only the ones that swap
-    readonly double[] tc, ts;
+    readonly double[] tc, ts, tc3, ts3;             // tc3 / ts3 = product of the twiddles of two stages (radix 4)
 
     public Fft(int n)
     {
@@ -20,6 +20,8 @@ public sealed class Fft
         troca = [.. tr];
         zr = new double[n]; zi = new double[n];
         tc = new double[n]; ts = new double[n];
+        tc3 = new double[n]; ts3 = new double[n];
+        for (int h = 1; h < n; h <<= 1) for (int k = 0; k < h; k++) { double a = Math.PI * k / h * 1.5; tc3[h + k] = Math.Cos(a); ts3[h + k] = -Math.Sin(a); }
         for (int h = 1; h < n; h <<= 1) for (int k = 0; k < h; k++) { tc[h + k] = Math.Cos(Math.PI * k / h); ts[h + k] = -Math.Sin(Math.PI * k / h); }
     }
 
@@ -53,7 +55,29 @@ public sealed class Fft
         }
         ref double wc = ref System.Runtime.InteropServices.MemoryMarshal.GetArrayDataReference(tc);
         ref double ws = ref System.Runtime.InteropServices.MemoryMarshal.GetArrayDataReference(ts);
-        for (int h = 4; h < n; h <<= 1)
+        int m = 4;
+        // 25/12 two stages per pass (radix 4: 3 complex products instead of 4, half the trips through memory); same result to the 15th digit
+        for (; m * 4 <= n && m >= V; m <<= 2)
+        {
+            int h = m, len = 4 * h;
+            ref double w3c = ref System.Runtime.InteropServices.MemoryMarshal.GetArrayDataReference(tc3);
+            ref double w3s = ref System.Runtime.InteropServices.MemoryMarshal.GetArrayDataReference(ts3);
+            for (int i = 0; i < n; i += len)
+            {
+                ref double r00 = ref Unsafe.Add(ref r0, i); ref double i00 = ref Unsafe.Add(ref i0, i);
+                for (int k = 0; k < h; k += V)
+                {
+                    var c1 = Ler(ref wc, h + k); var s1 = Ler(ref ws, h + k); var c2 = Ler(ref wc, 2 * h + k); var s2 = Ler(ref ws, 2 * h + k); var c3 = Ler(ref w3c, h + k); var s3 = Ler(ref w3s, h + k);
+                    var ar = Ler(ref r00, k); var ai = Ler(ref i00, k);
+                    var br = Ler(ref r00, h + k); var bi = Ler(ref i00, h + k); var cr = Ler(ref r00, 2 * h + k); var ci = Ler(ref i00, 2 * h + k); var dr = Ler(ref r00, 3 * h + k); var di = Ler(ref i00, 3 * h + k);
+                    var x1r = br * c1 - bi * s1; var x1i = br * s1 + bi * c1; var x2r = cr * c2 - ci * s2; var x2i = cr * s2 + ci * c2; var x3r = dr * c3 - di * s3; var x3i = dr * s3 + di * c3;
+                    var pr = ar + x1r; var pi = ai + x1i; var qr = ar - x1r; var qi = ai - x1i; var sr = x2r + x3r; var si = x2i + x3i; var tr = x2r - x3r; var ti = x2i - x3i;
+                    Por(ref r00, k, pr + sr); Por(ref i00, k, pi + si); Por(ref r00, 2 * h + k, pr - sr); Por(ref i00, 2 * h + k, pi - si);
+                    Por(ref r00, h + k, qr + ti); Por(ref i00, h + k, qi - tr); Por(ref r00, 3 * h + k, qr - ti); Por(ref i00, 3 * h + k, qi + tr);
+                }
+            }
+        }
+        for (int h = m; h < n; h <<= 1)
         {
             int len = h << 1;
             if (h >= V)
@@ -102,8 +126,16 @@ public sealed class Fft
         int m = Math.Min(a.Length, N); a[..m].CopyTo(zr); Array.Clear(zr, m, N - m);
         m = Math.Min(b.Length, N); b[..m].CopyTo(zi); Array.Clear(zi, m, N - m);
         Executar(zr, zi);
-        int h = N / 2;
-        for (int k = 0; k <= h; k++)
+        int h = N / 2, k0 = 1; Separar(0);
+        var meio = Vector256.Create(.5);
+        for (; k0 + 4 <= h; k0 += 4)
+        {   // bins k..k+3 with their mirrors N-k..N-k-3
+            var r1 = Vector256.LoadUnsafe(ref zr[k0]); var i1 = Vector256.LoadUnsafe(ref zi[k0]);
+            var r2 = Vector256.Shuffle(Vector256.LoadUnsafe(ref zr[N - k0 - 3]), Vector256.Create(3L, 2, 1, 0)); var i2 = Vector256.Shuffle(Vector256.LoadUnsafe(ref zi[N - k0 - 3]), Vector256.Create(3L, 2, 1, 0));
+            (meio * (r1 + r2)).StoreUnsafe(ref ar[k0]); (meio * (i1 - i2)).StoreUnsafe(ref ai[k0]); (meio * (i1 + i2)).StoreUnsafe(ref br[k0]); (meio * (r2 - r1)).StoreUnsafe(ref bi[k0]);
+        }
+        for (int k = k0; k <= h; k++) Separar(k);
+        void Separar(int k)
         {
             int n = (N - k) & (N - 1); double r1 = zr[k], i1 = zi[k], r2 = zr[n], i2 = zi[n];
             ar[k] = .5 * (r1 + r2); ai[k] = .5 * (i1 - i2); br[k] = .5 * (i1 + i2); bi[k] = -.5 * (r1 - r2);
@@ -114,8 +146,15 @@ public sealed class Fft
     public void ParInversa(double[] ar, double[] ai, double[] br, double[] bi, double[] a, double[] b)
     {
         int h = N / 2; ai[0] = 0; ai[h] = 0; bi[0] = 0; bi[h] = 0;
-        for (int k = 0; k <= h; k++) { zr[k] = ar[k] - bi[k]; zi[k] = ai[k] + br[k]; }
-        for (int k = 1; k < h; k++) { zr[N - k] = ar[k] + bi[k]; zi[N - k] = br[k] - ai[k]; }
+        int k0 = 1;
+        for (; k0 + 4 <= h; k0 += 4)
+        {
+            var vr = Vector256.LoadUnsafe(ref ar[k0]); var vi = Vector256.LoadUnsafe(ref ai[k0]); var ur = Vector256.LoadUnsafe(ref br[k0]); var ui = Vector256.LoadUnsafe(ref bi[k0]);
+            (vr - ui).StoreUnsafe(ref zr[k0]); (vi + ur).StoreUnsafe(ref zi[k0]);
+            Vector256.Shuffle(vr + ui, Vector256.Create(3L, 2, 1, 0)).StoreUnsafe(ref zr[N - k0 - 3]); Vector256.Shuffle(ur - vi, Vector256.Create(3L, 2, 1, 0)).StoreUnsafe(ref zi[N - k0 - 3]);
+        }
+        for (int k = k0; k < h; k++) { zr[k] = ar[k] - bi[k]; zi[k] = ai[k] + br[k]; zr[N - k] = ar[k] + bi[k]; zi[N - k] = br[k] - ai[k]; }
+        zr[0] = ar[0] - bi[0]; zi[0] = ai[0] + br[0]; zr[h] = ar[h] - bi[h]; zi[h] = ai[h] + br[h];
         Executar(zr, zi, true);
         Array.Copy(zr, a, N); Array.Copy(zi, b, N);
     }

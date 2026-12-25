@@ -27,7 +27,7 @@ sealed partial class Motor : IHost, IDisposable
 
     public Motor()
     {
-        PadraoSistema.Log = Log; Pulso.Log = Log;
+        PadraoSistema.Log = Log; Pulso.Log = Log; Corrente.Log = Log;
         estado.Remove("micmudo");                   // the mic mute never survives a restart (FAH opens with the voice on)
         LimparRestos();
         var erros = new List<string>();
@@ -340,9 +340,26 @@ sealed partial class Motor : IHost, IDisposable
         catch (Exception e) { Log("guardião: " + e.Message); }
     }
 
+    [System.Runtime.InteropServices.DllImport("libc")] static extern nint syscall(nint n, nint a, nint b);
+    [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)] static extern int poll(ref Olha p, nuint n, int ms);
+    struct Olha { public int Fd; public short Quer, Veio; }
+
+    /// <summary>Sleeps until the process ends. .NET asks 10 times a second for a process that is not a child; the kernel (5.3+) tells it
+    /// at once through a pidfd (434 = pidfd_open on x64 and arm64). Older kernel = the .NET way.</summary>
+    static void EsperarFim(int pid)
+    {
+        try
+        {
+            int fd = (int)syscall(434, pid, 0);
+            if (fd >= 0) { var p = new Olha { Fd = fd, Quer = 1 }; int r; while ((r = poll(ref p, 1, -1)) < 0 && System.Runtime.InteropServices.Marshal.GetLastPInvokeError() == 4) { } if (r > 0) return; }
+        }
+        catch { }
+        try { Process.GetProcessById(pid).WaitForExit(); } catch { }
+    }
+
     public static void Guardiao(int pid)
     {
-        try { Process.GetProcessById(pid).WaitForExit(); } catch { }
+        EsperarFim(pid);
         Thread.Sleep(500);
         if (!Unica.Livre()) return;                                 // FAH was opened again meanwhile: it cleans up by itself
         PadraoSistema.Log = Pulso.Log = Base.Log;

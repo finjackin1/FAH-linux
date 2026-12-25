@@ -66,6 +66,9 @@ public sealed class Vad : IDisposable
     public const int TamAnel = 1 << 15;
     readonly float[] anel = new float[TamAnel];
     long escritos;
+    /// <summary>Set by the audio thread every Hop samples (20 ms), so the worker that reads the ring sleeps in between.</summary>
+    public readonly AutoResetEvent Novo = new(false);
+    public const int Hop = 320;
     /// <summary>16 kHz samples written since start (read with Volatile).</summary>
     public long Escritos => Volatile.Read(ref escritos);
     /// <summary>Copies the n samples that end at sample index 'ate' (exclusive). False = overwritten meanwhile / not there yet.</summary>
@@ -82,7 +85,7 @@ public sealed class Vad : IDisposable
         float y = f2.Passo(f1.Passo(x));
         if (++fase < Fator) return false;
         fase = 0;
-        anel[(int)(escritos & (TamAnel - 1))] = y; Volatile.Write(ref escritos, escritos + 1);
+        anel[(int)(escritos & (TamAnel - 1))] = y; Volatile.Write(ref escritos, escritos + 1); if (escritos % Hop == 0) Novo.Set();
         janela[Contexto + n++] = y;
         if (n < Pedaco) return false;
         n = 0;

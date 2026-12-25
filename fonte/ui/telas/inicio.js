@@ -228,7 +228,8 @@
     if (d.f) { const nc = on('ruido'); for (let k = 0; k < NB; k++) { const f = d.f[k] ?? -120, n = nc ? d.n?.[k] ?? 0 : 0;   // Cancelar ruído off: nothing is taken away, no purple
       metas[0][k] = norm(f); metas[1][k] = norm(f); metas[2][k] = norm(f + n); } return; }
     [d.a, d.d].forEach((db, l) => { for (let k = 0; k < NB; k++) metas[l][k] = norm(db?.[k] ?? -120); }); metas[2].fill(0); });
-  const vivo = () => { requestAnimationFrame(vivo);
+  // 25/12: a frame is asked for only when one is due (it draws at 30/s); off its screen it just looks now and then what is on view
+  const vivo = () => { const vez = S.tela === 'inicio' && el; setTimeout(vez ? () => requestAnimationFrame(vivo) : vivo, vez ? 28 : 60);
     // the Equalizador screens draw the same spectrum: this is the only place that asks the engine for it
     const naqui = S.tela === 'inicio' && el, quer = naqui ? (V.vista === 'mic' ? 'micetapas' : 'som') : S.tela === 'modulo' ? ({ eq: 'som', eqmic: 'mic' })[S.moduloAtual] || '' : '';
     if (quer !== V.quer) { V.quer = quer; V.espEm = -1e9; alt.forEach((x) => x.fill(0)); pico.fill(0); V.parado = false; App.motor.enviar({ tipo: 'espectro', lado: quer }); }

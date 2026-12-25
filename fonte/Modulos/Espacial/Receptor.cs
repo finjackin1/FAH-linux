@@ -103,8 +103,8 @@ public sealed class Receptor
         {   // two input channels per FFT; a pair with nothing in it (stereo in a 7.1 cable: the other channels) is just zero
             int t = s + 1 < 7 ? s + 1 : -1; bool nulo1 = Nulo(hist[s]), nulo2 = t < 0 || Nulo(hist[t]);
             if (nulo1 && nulo2) { Array.Clear(sR[s]); Array.Clear(sI[s]); if (t >= 0) { Array.Clear(sR[t]); Array.Clear(sI[t]); } continue; }
-            var h1 = hist[s]; for (int i = 0; i < NF; i++) ta[i] = h1[i] * jan[i];
-            if (t >= 0) { var h2 = hist[t]; for (int i = 0; i < NF; i++) tb[i] = h2[i] * jan[i]; } else Array.Clear(tb);
+            Janelar(hist[s], ta);
+            if (t >= 0) Janelar(hist[t], tb); else Array.Clear(tb);
             if (t >= 0) fft.Par(ta, tb, sR[s], sI[s], sR[t], sI[t]); else fft.Par(ta, tb, sR[s], sI[s], tc, td);
         }
         for (int o = 0; o < Mains; o++) if (sujo[o]) { Array.Clear(oR[o]); Array.Clear(oI[o]); }
@@ -135,11 +135,17 @@ public sealed class Receptor
     static bool Nulo(double[] x) => Fft.Nulo(x);
     static bool Nulo(double[] re, double[] im, int n) => Fft.Nulo(re.AsSpan(0, n)) && Fft.Nulo(im.AsSpan(0, n));
 
+    static void Janelar(double[] x, double[] y) { for (int i = 0; i < NF; i += Vector<double>.Count) (new Vector<double>(x, i) * new Vector<double>(jan, i)).CopyTo(y, i); }
+
     /// <summary>Overlap-add one output: y = tail + windowed first half; tail = windowed second half (re = null: nothing new, just the tail).</summary>
     static void Saida(double[] y, double[] cd, double[]? re)
     {
         if (re == null) { for (int i = 0; i < B; i++) { y[i] = cd[i]; cd[i] = 0; } return; }
-        for (int i = 0; i < B; i++) { y[i] = cd[i] + re[i] * jan[i]; cd[i] = re[B + i] * jan[B + i]; }
+        for (int i = 0; i < B; i += Vector<double>.Count)      // B is a multiple of any vector width
+        {
+            (new Vector<double>(cd, i) + new Vector<double>(re, i) * new Vector<double>(jan, i)).CopyTo(y, i);
+            (new Vector<double>(re, B + i) * new Vector<double>(jan, B + i)).CopyTo(cd, i);
+        }
     }
 
     // 19/11 user: in 9.4.6 the voice hit "a barrier around" the listener: the same voice from 15 speakers at 2.5-5.4 m arrived smeared

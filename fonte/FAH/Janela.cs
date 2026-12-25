@@ -106,7 +106,7 @@ sealed class Janela
             case "janela": Visibilidade(!Sim(e, "visivel"), Sim(e, "max"), Txt(e, "tam")); break;
             case "tam": motor.Receber("tam", e.GetProperty("tam")); break;
             case "atalho": Atalho(Txt(e, "id"), Sim(e, "baixo")); break;
-            case "atalhos": AtalhosProntos(e.GetProperty("falha")); break;
+            case "atalhos": AtalhosProntos(e.GetProperty("falha"), e.TryGetProperty("motivo", out var mo) ? mo.GetString() ?? "" : ""); break;
             case "dialogo": if (dialogos.Remove(e.GetProperty("id").GetInt32(), out var f) && e.GetProperty("arq").GetString() is { Length: > 0 } arq) f(arq); break;
             case "menu": if (Txt(e, "acao") == "sair") Sair(); break;
             case "fechar": if (cfg.XBandeja) casca.Mandar(new { c = "esconder" }); else Sair(); break;      // Alt+F4 = same as the X
@@ -155,7 +155,7 @@ sealed class Janela
         casca.Mandar(new { c = "bandeja", cinza = modo && !lig, texto = modo ? (lig ? "FAH — som ligado" : "FAH — som desligado") : "FAH" });
     }
 
-    // ---- global hotkeys: the desktop holds them (KGlobalAccel, in the helper). Ids: Settings ones by name, "segurar", presets "p0", "p1"...
+    // ---- global hotkeys: the desktop holds them (in the helper: KGlobalAccel, or commands "FAH --atalho ID" in COSMIC and GNOME). Ids: Settings ones by name, "segurar", presets "p0", "p1"...
     void RegistrarAtalhos()
     {
         var l = new List<object>(); atalhosFalha.Clear();
@@ -166,13 +166,15 @@ sealed class Janela
             l.Add(new { id, teclas = s, nome = NomesAtalho[id] });
         }
         for (int i = 0; i < Math.Min(atalhosPre.Count, MaxPreset); i++) if (Configuracoes.Analisar(atalhosPre[i].Tecla) != null) l.Add(new { id = "p" + i, teclas = atalhosPre[i].Tecla, nome = "Preset: " + atalhosPre[i].Nome });
-        casca.Mandar(new { c = "atalhos", lista = l });
+        casca.Mandar(new { c = "atalhos", lista = l, programa = Environment.ProcessPath });
     }
 
-    void AtalhosProntos(JsonElement falha)
+    string motivoDito = "", atalhosMotivo = "";                         // why this desktop could not hold them (plain sentence)
+    void AtalhosProntos(JsonElement falha, string motivo)
     {
+        atalhosMotivo = motivo;
         var f = falha.EnumerateArray().Select(x => x.GetString()!).ToList();
-        foreach (var id in f.Where(x => IdsAtalho.Contains(x) && !atalhosFalha.Contains(x))) { atalhosFalha.Add(id); Base.Log($"atalho {id} ({cfg.Atalhos.GetValueOrDefault(id)}): em uso por outro programa"); }
+        foreach (var id in f.Where(x => (IdsAtalho.Contains(x) || x == "segurar" && motivo != "") && !atalhosFalha.Contains(x))) { atalhosFalha.Add(id); Base.Log($"atalho {id} ({cfg.Atalhos.GetValueOrDefault(id)}): {(motivo == "" ? "em uso por outro programa" : motivo)}"); }
         atalhosPreFalha.Clear();
         for (int i = 0; i < atalhosPre.Count; i++) if (f.Contains("p" + i) || Configuracoes.Analisar(atalhosPre[i].Tecla) == null) atalhosPreFalha.Add(atalhosPre[i].Nome);
         if (pronto) { Mandar("eqatalhos", new { falha = atalhosPreFalha.ToArray() }); EnviarInfo(); }
@@ -182,10 +184,15 @@ sealed class Janela
     /// <summary>Hotkeys another program owns: one notice on the screen (Settings shows "Em uso" next to each).</summary>
     void AvisarAtalhos()
     {
-        if (!pronto || atalhosFalha.Count == 0) return;
+        if (!pronto) return;
+        if (atalhosMotivo != "" && atalhosMotivo != motivoDito) MandarUI("aviso", new { texto = motivoDito = atalhosMotivo });     // once, not at every list sent
+        if (atalhosFalha.Count == 0 || atalhosMotivo != "") return;
         var nomes = atalhosFalha.Select(id => cfg.Atalhos.GetValueOrDefault(id, ""));
         MandarUI("aviso", new { texto = "Atalho em uso por outro programa: " + string.Join(", ", nomes) + ". Escolha outras teclas em Configurações." });
     }
+
+    /// <summary>Hotkey that came as a command (Unica).</summary>
+    public void AtalhoDeFora(string id, string passe) => Fazer(() => { if (id == "abrir") Mostrar(passe); else if (id != "segurar") Atalho(id, true); });
 
     void Atalho(string id, bool baixo)
     {
@@ -324,7 +331,7 @@ sealed class Janela
     }
 
     static readonly string Versao = typeof(Janela).Assembly.GetName().Version?.ToString(3) ?? "";
-    object InfoCfg() => new { versao = Versao, inicio = Configuracoes.InicioAtivo(), atalhosFalha = atalhosFalha.ToArray(), podeAtualizar = false, ultimoBackup = Configuracoes.UltimoBackup() };
+    object InfoCfg() => new { versao = Versao, inicio = Configuracoes.InicioAtivo(), atalhosFalha = atalhosFalha.ToArray(), atalhosMotivo, podeAtualizar = false, ultimoBackup = Configuracoes.UltimoBackup() };
     void EnviarInfo() => Mandar("cfginfo", InfoCfg());
 
     /// <summary>Message to the page from any thread.</summary>
@@ -433,8 +440,14 @@ sealed class Janela
     static void Abrir(string url)
     {
         if (!Sites.Any(url.StartsWith)) { Base.Log("abrir recusado: " + url); return; }
-        try { System.Diagnostics.Process.Start(url == Sites[0] ? new System.Diagnostics.ProcessStartInfo("systemsettings", "kcm_pulseaudio") : new System.Diagnostics.ProcessStartInfo("xdg-open", url)); }
-        catch (Exception e) { Base.Log("abrir " + url + ": " + e.Message); }
+        if (url != Sites[0]) { try { System.Diagnostics.Process.Start("xdg-open", [url]); } catch (Exception e) { Base.Log("abrir " + url + ": " + e.Message); } return; }
+        // each desktop has its own sound settings; the one in use first, then whatever is installed
+        (string De, string Prog, string Arg)[] som = [("KDE", "systemsettings", "kcm_pulseaudio"), ("COSMIC", "cosmic-settings", "sound"), ("GNOME", "gnome-control-center", "sound"),
+            ("X-Cinnamon", "cinnamon-settings", "sound"), ("", "pavucontrol", ""), ("", "pwvucontrol", "")];
+        var aqui = (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Split(':');
+        foreach (var (_, prog, arg) in som.OrderBy(s => aqui.Contains(s.De) ? 0 : 1))
+            try { System.Diagnostics.Process.Start(prog, arg == "" ? [] : [arg]); return; } catch (System.ComponentModel.Win32Exception) { }
+        Base.Log("ajustes de som: nenhum programa de som do sistema encontrado");
     }
 
     /// <summary>This PC's real devices for the screens (cables and hidden sides left out).</summary>
@@ -449,7 +462,7 @@ sealed class Janela
         catch (Exception e) { Base.Log("aparelhos: " + e.Message); return new { som = Array.Empty<object>(), mic = Array.Empty<object>() }; }
     }
 
-    public void Mostrar() => casca.Mandar(new { c = "mostrar" });
+    public void Mostrar(string passe = "") => casca.Mandar(new { c = "mostrar", passe });
 
     public void Sair() { if (sair) return; sair = true; pronto = false; fila.CompleteAdding(); }
 }

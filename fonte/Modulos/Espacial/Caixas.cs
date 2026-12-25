@@ -186,7 +186,13 @@ public sealed class Caixas
         long ag = Environment.TickCount64;
         if (ag - ultimoJ > 300) { receptor.Limpar(); neJ = 0; weJ = 0; rdJ = 0; nsJ = B; Array.Clear(saiJ); Array.Clear(subAnt); multiAte = 0; }
         ultimoJ = ag;
-        for (int i = 0; i < q && neJ < Anel; i++)
+        if (ch == 8)
+            for (int i = 0, m; i < q && neJ < Anel; i += m)
+            {   // whole runs up to the end of the ring
+                int w = (weJ + neJ) % Anel; m = Math.Min(Math.Min(q - i, Anel - neJ), Anel - w);
+                src.Slice(i * 8, m * 8).CopyTo(entJ.AsSpan(w * 8)); neJ += m;
+            }
+        else for (int i = 0; i < q && neJ < Anel; i++)
         {
             int w = (weJ + neJ) % Anel * 8;
             if (ch >= 8) for (int c = 0; c < 8; c++) entJ[w + c] = src[i * ch + c];
@@ -200,13 +206,13 @@ public sealed class Caixas
                 for (int i = 0; i < B && !vivo; i++) { int b = (weJ + i) % Anel * 8; for (int c = 2; c < 8; c++) if (c != 3 && Math.Abs(entJ[b + c]) > 1e-5f) { vivo = true; break; } }
             if (vivo) multiAte = ag + 10000;   // a quiet moment in a 7.1 game must not flip the decoder (+6 dB jump) and back
             recebe71 = ag < multiAte;
-            foreach (var x in x15) Array.Clear(x);
+            for (int c = 7; c < M; c++) Array.Clear(x15[c]);
+            Array.Copy(subAnt, subB, B);
+            var bloco = entJ.AsSpan(weJ * 8, B * 8);           // Anel is a multiple of B: a block never wraps
+            for (int c = 0; c < 7; c++) { var x = x15[c].AsSpan(0, B); for (int i = 0, b = Brir.Canal71[c]; i < x.Length && (uint)b < (uint)bloco.Length; i++, b += 8) x[i] = bloco[b]; }
             for (int i = 0; i < B; i++)
             {
-                int b = (weJ + i) % Anel * 8;
-                for (int c = 0; c < 7; c++) x15[c][i] = entJ[b + Brir.Canal71[c]];
-                subB[i] = subAnt[i];
-                subAnt[i] = entJ[b + 3] * 3.1623;   // LFE is mixed 10 dB down: played +10 dB (sub, or the mains); the decoder is one block late, so is the LFE
+                subAnt[i] = bloco[8 * i + 3] * 3.1623;   // LFE is mixed 10 dB down: played +10 dB (sub, or the mains); the decoder is one block late, so is the LFE
             }
             var pk0 = pac ?? pendente; bool dois = pk0 != null && pk0.On[2] == false;
             receptor.Bloco(x15, recebe71, recebe71 ? Receptor.Modo.Jogo : dois ? Receptor.Modo.Direto : Receptor.Modo.Todas);   // 2 speakers (Estéreo+): FL / FR straight   // discrete 7.1 stays where the game put it; stereo = All Channel Stereo
@@ -246,11 +252,12 @@ public sealed class Caixas
                 saiJ[2 * w] = (float)l[i]; saiJ[2 * w + 1] = (float)r[i]; nsJ++;
             }
         }
-        for (int i = 0; i < q; i++)
+        int o = 0;
+        while (o < q && nsJ > 0)
         {
-            float a = 0, b = 0;
-            if (nsJ > 0) { a = saiJ[2 * rdJ]; b = saiJ[2 * rdJ + 1]; rdJ = (rdJ + 1) % Anel; nsJ--; }
-            lr[2 * i] = a; lr[2 * i + 1] = b;
+            int m = Math.Min(Math.Min(q - o, nsJ), Anel - rdJ);
+            saiJ.AsSpan(2 * rdJ, 2 * m).CopyTo(lr[(2 * o)..]); rdJ = (rdJ + m) % Anel; nsJ -= m; o += m;
         }
+        lr[(2 * o)..(2 * q)].Clear();
     }
 }

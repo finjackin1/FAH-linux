@@ -98,10 +98,10 @@ public sealed class TosseEspirro : IDisposable
         var sw = new Stopwatch();
         while (!fim)
         {
-            Thread.Sleep(Ligado ? 10 : 100);                   // a hop is 20 ms; Windows really slept ~15.6 ms here, so hops are caught up below
+            if (Ligado) vad.Novo.WaitOne(100); else Thread.Sleep(100);      // woken as soon as a hop (20 ms) is in; hops missed are caught up below
             long agora = vad.Escritos;
-            if (!Ligado) { seguidos = 0; cortando = false; ult = agora; continue; }
-            if (agora - ult > Taxa / 2) ult = agora - Passo;   // fell far behind (machine busy): skip to now
+            if (!Ligado) { seguidos = 0; cortando = false; ult = agora / Passo * Passo; continue; }
+            if (agora - ult > Taxa / 2) ult = (agora / Passo - 1) * Passo;   // on the hop grid of Vad.Novo; fell far behind (machine busy): skip to now
             while (agora - ult >= Passo && !fim)
             {
                 ult += Passo; Passo1(ult, ref seguidos, ref picoDb, ref cortando, sw);

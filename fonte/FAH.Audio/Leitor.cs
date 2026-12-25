@@ -9,6 +9,8 @@ public sealed class Leitor
     public readonly Anel Anel;
     public string Rotulo;
     public double AlvoMs, AtrasoMs;
+    /// <summary>25/12: the source stopped on purpose (nothing plays into the cable): running dry now is not a fault.</summary>
+    public volatile bool Pausa;
     public bool AlvoAuto = true, CorrigirRelogio = true, Mudo;
     public double VelocidadeFixa = 1, Volume = 1;
 
@@ -68,11 +70,15 @@ public sealed class Leitor
         {
             if (Anel.Count < falta)                      // ran out: wait to fill again
             {
-                Subcargas++;
-                FaltasEm.Add(Math.Round(Lidos * quadros / (double)taxa, 1));
-                if (FaltasEm.Count > 50) FaltasEm.RemoveAt(0);
+                bool pausa = Pausa;
+                if (!pausa)
+                {
+                    Subcargas++;
+                    FaltasEm.Add(Math.Round(Lidos * quadros / (double)taxa, 1));
+                    if (FaltasEm.Count > 50) FaltasEm.RemoveAt(0);
+                }
                 preparando = true;
-                if (AlvoAuto && AlvoMs < AlvoMaxMs && Lidos > 100) AlvoMs = Math.Min(AlvoMaxMs, AlvoMs + 5);
+                if (!pausa && AlvoAuto && AlvoMs < AlvoMaxMs && Lidos > 100) AlvoMs = Math.Min(AlvoMaxMs, AlvoMs + 5);
                 // what is left plays and fades to silence (cutting dry = click + hole)
                 int tem = nsrc - 1;
                 tem += Anel.Ler(src.AsSpan(nsrc * 2, Math.Min(Anel.Count, src.Length / 2 - nsrc) * 2));

@@ -2,6 +2,7 @@
 // RBJ biquads in double, state per channel. Types 0-2 (LP/HP/BP) = PARALLEL branch y = x + Σ(G-1)·H(x);
 // types 3-5 (peak/low shelf/high shelf) in SERIES after the parallel sum.
 using System.Numerics;
+using System.Runtime.Intrinsics;
 
 namespace FAH.Equalizador;
 
@@ -80,6 +81,17 @@ internal sealed class Secao(Coef k, double fator, Canais canais)
     public readonly Canais Canais = canais;
     double z1L, z2L, z1R, z2R;
 
+    /// <summary>25/12 both channels in one register: same operations, same order as Passo, so bit for bit the same sound.</summary>
+    internal struct Dupla(Secao s)
+    {
+        readonly Vector128<double> b0 = Vector128.Create(s.K.B0), b1 = Vector128.Create(s.K.B1), b2 = Vector128.Create(s.K.B2), a1 = Vector128.Create(s.K.A1), a2 = Vector128.Create(s.K.A2);
+        public readonly Vector128<double> F = Vector128.Create(s.Fator);
+        Vector128<double> z1 = Vector128.Create(s.z1L, s.z1R), z2 = Vector128.Create(s.z2L, s.z2R);
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public Vector128<double> Passo(Vector128<double> x) { var y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; return y; }
+        public readonly void Guardar(Secao s) { s.z1L = z1[0]; s.z1R = z1[1]; s.z2L = z2[0]; s.z2R = z2[1]; }
+    }
+
     public bool Usa(int ch) => Canais == Canais.Ambos || (int)Canais - 1 == ch;
 
     public double Passo(double x, int ch)
@@ -121,6 +133,7 @@ internal sealed class Conjunto
                 else ser.Add(new(Coef.De(b.Tipo, b.Freq, b.Q, b.Ganho, taxa), 0, b.Canais));
             }
         Par = [.. par]; Ser = [.. ser];
+        dPar = new Secao.Dupla[Par.Length]; dSer = new Secao.Dupla[Ser.Length]; dupla = Vector128.IsHardwareAccelerated && Par.Concat(Ser).All(s => s.Canais == Canais.Ambos);
         Ganho = (aj.Ligado ? Math.Pow(10, aj.Preamp / 20) : 1.0) * Math.Pow(10, Math.Min(aj.CorrecaoPre, 0) / 20);
     }
 
@@ -137,6 +150,28 @@ internal sealed class Conjunto
                     if (!usado[j] && velho[j].Igual(n)) { n.Herdar(velho[j]); usado[j] = true; break; }
         }
         Casar(Par, o.Par); Casar(Ser, o.Ser);
+    }
+
+    readonly Secao.Dupla[] dPar, dSer;
+    readonly bool dupla;
+
+    /// <summary>Whole block, both channels at once (every section on both channels), times ganho.</summary>
+    public bool Bloco(Span<float> lr, double ganho)
+    {
+        if (!dupla) return false;
+        for (int i = 0; i < Par.Length; i++) dPar[i] = new(Par[i]);
+        for (int i = 0; i < Ser.Length; i++) dSer[i] = new(Ser[i]);
+        var g = Vector128.Create(ganho); Span<Secao.Dupla> p = dPar, s = dSer;
+        for (int i = 0; i + 1 < lr.Length; i += 2)
+        {
+            var x = Vector128.Create((double)lr[i], lr[i + 1]); var y = x;
+            for (int k = 0; k < p.Length; k++) y += p[k].F * p[k].Passo(x);
+            for (int k = 0; k < s.Length; k++) y = s[k].Passo(y);
+            y *= g; lr[i] = (float)y[0]; lr[i + 1] = (float)y[1];
+        }
+        for (int i = 0; i < Par.Length; i++) dPar[i].Guardar(Par[i]);
+        for (int i = 0; i < Ser.Length; i++) dSer[i].Guardar(Ser[i]);
+        return true;
     }
 
     public double Amostra(double x, int ch)
@@ -204,6 +239,7 @@ public sealed class Equalizador(int taxa = 48000)
             if (fadePos >= fadeN) velho = null;
         }
         if (c.Vazio && ganhoAtual == 1) return;
+        if (c.Bloco(lr[(2 * i)..(2 * quadros)], ganhoAtual)) return;
         for (; i < quadros; i++)
         {
             lr[2 * i] = (float)(c.Amostra(lr[2 * i], 0) * ganhoAtual);

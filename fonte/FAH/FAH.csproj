@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>FAH</AssemblyName>
-    <Version>1.4.2</Version>
+    <Version>1.4.3</Version>
     <RootNamespace>FAH</RootNamespace>
     <!-- tidy install folder: publish = one FAH file (runtime inside), only pt-BR resources, no loose pdb/xml -->
     <PublishSingleFile>true</PublishSingleFile>

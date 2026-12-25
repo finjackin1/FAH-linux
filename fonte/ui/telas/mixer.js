@@ -296,7 +296,7 @@
     const px = devicePixelRatio || 1, esp = Math.max(1, Math.round(2 * px)), l = [];
     el.querySelectorAll('.tira').forEach((t) => t.querySelectorAll('.med i').forEach((e, i) => { const m = meds[t.dataset.k + i]; if (m) l.push([e, m, e.getBoundingClientRect()]); }));
     for (const [e, m, r] of l) { const base = Math.round(r.bottom * px), alt = base - Math.round(r.top * px), h = Math.round(m.n * alt), pb = Math.min(alt, Math.round(m.pk * alt)) - esp, sob = r.bottom - base / px;
-      const poe = (k, v) => e.style.setProperty(k, v), ver = pb - h >= Math.round(3 * px);
+      const poe = (k, v) => { const c = e._v ??= {}; if (c[k] !== v) e.style.setProperty(k, c[k] = v); }, ver = pb - h >= Math.round(3 * px);
       poe('--h', h ? h / px + sob + 'px' : '0'); poe('--cor', corDe(m.n)); poe('--pb', pb / px + sob + 'px'); poe('--ph', ver ? esp / px + 'px' : '0'); poe('--corp', corDe(m.pk)); }
     if (anda) quadroId = requestAnimationFrame(quadro); };
   const niveis = (N) => { const el = App.$('.t-mesa'); if (!el || E.tela !== 'mixer') return;
@@ -490,19 +490,7 @@
         const livre = POOL.find((n) => !S.soltos.some((a) => a.n === n)), extra = S.soltos.filter((a) => POOL.includes(a.n));
         if (livre && (extra.length < 2 || Math.random() < .4)) entra({ x: livre.toLowerCase(), n: livre, lado: 'som', v: 80, m: 0 }); else if (extra.length) sai(extra[0]); }, 3500);
 
-      // wind (29/10): each banner has its own weather for random stretches: calm (still), breeze (slow sway) or gusts (wide, fast flutter,
-      // leaning one way). Amplitude/speed/lean ease between them, so changes are never a jump. [amp deg, speed rad/s, lean, min s, max s]
-      const CLIMA = { calma: [0, .5, 0, 6, 25], brisa: [1.3, .9, 0, 15, 60], vento: [3.6, 2.2, 1.6, 4, 12] }, tempo = {};
-      const sorteia = (w, t) => { const r = Math.random(), m = r < .25 ? 'calma' : r < .72 ? 'brisa' : 'vento', c = tem('ventania') ? CLIMA.vento : CLIMA[m], k = .75 + Math.random() * .5;
-        w.m = m; w.aA = c[0] * k; w.aV = c[1]; w.aI = c[2] * k * (Math.random() < .5 ? -1 : 1); w.fim = t + (c[3] + Math.random() * (c[4] - c[3])) * 1000; };
-      let tAnt = 0;
-      const sopra = (t) => { requestAnimationFrame(sopra); const dt = Math.min(.1, (t - tAnt) / 1000), q = Math.min(1, dt * .5); tAnt = t;
-        if (E.tela !== 'mixer' || document.hidden) return;
-        el.querySelectorAll('.band.desce .brisa').forEach((b) => { const g = b.closest('.band').dataset.lado, w = tempo[g] || (tempo[g] = { a: 0, v: .9, i: 0, f: Math.random() * 6, f2: 0 });
-          if (!w.fim || t > w.fim) sorteia(w, t);
-          w.a += (w.aA - w.a) * q; w.v += (w.aV - w.v) * q; w.i += (w.aI - w.i) * q; w.f += dt * w.v; w.f2 += dt * w.v * 2.7;
-          b.style.transform = `skewX(${(w.i + w.a * (Math.sin(w.f) * .75 + Math.sin(w.f2 + 1) * .25)).toFixed(3)}deg)`; }); };
-      requestAnimationFrame(sopra);
+      // 25/12: the banner's wind loop (29/10) is gone: since the card look (15/11) CSS holds .brisa still, so it only cost CPU
       el.addEventListener('pointerover', (e) => { const b = e.target.closest('.band'); if (!b || b.classList.contains('frente')) return;
         el.querySelectorAll('.band.frente').forEach((x) => x.classList.remove('frente')); b.classList.add('frente'); });
 

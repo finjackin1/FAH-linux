@@ -17,6 +17,7 @@ sealed class Ducking : IDisposable
     readonly Action<string> log;
     readonly Thread th;
     volatile bool vivo = true;
+    readonly AutoResetEvent acorda = new(false);   // switched off = the thread sleeps until switched on (no 50 ms tick)
     // settings (any thread)
     volatile bool ligado;
     volatile float alvoDb = -12;
@@ -42,7 +43,7 @@ sealed class Ducking : IDisposable
     {
         alvoDb = Math.Clamp(db, -40, -1);
         if (foraLista != null) fora = foraLista;
-        ligado = on;
+        ligado = on; acorda.Set();
     }
 
     static IEnumerable<Sessao> Sessoes() => Pulso.Agora.Sessoes.Where(s => s.Som && (So == null || s.X == So));
@@ -52,7 +53,7 @@ sealed class Ducking : IDisposable
         try { RestaurarArquivo(); } catch (Exception e) { log("ducking: início: " + e.Message); }
         while (vivo)
         {
-            Thread.Sleep(TiqueMs);
+            if (ligado || abaixado || alvos.Count > 0) Thread.Sleep(TiqueMs); else { acorda.WaitOne(); falaMs = silMs = 0; }
             try { Passo(); } catch (Exception e) { log("ducking: " + e.Message); }
         }
         try { Soltar(); } catch (Exception e) { log("ducking: saída: " + e.Message); }
@@ -148,7 +149,7 @@ sealed class Ducking : IDisposable
 
     public void Dispose()
     {
-        vivo = false;
+        vivo = false; acorda.Set();
         th.Join(2000);
     }
 }

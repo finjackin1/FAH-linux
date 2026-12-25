@@ -208,7 +208,7 @@
           ${menu ? `<div class="menu">${Object.keys(NOMES).map((id) => `<button class="op ${nova.id === id ? 'on' : ''}" data-op="${id}">${NOMES[id]}</button>`).join('')}</div>` : ''}</div></div>
           ${sem1 ? '<div class="aviso-nv">Falta a primeira caixa (Ctrl, Alt, Shift ou Win). Só “Segurar para o mic ficar mudo” aceita tecla sozinha.</div>' : ''}`; };
       const pintaLista = () => { const l = el.querySelector('[data-lista]'); if (!l) return; const falha = info().atalhosFalha || [];
-        l.innerHTML = Object.keys(NOMES).filter((id) => C.atalhos[id]).map((id) => `<div class="li"><b>${CURTO[id]}</b>${falha.includes(id) ? '<em data-dica="Em uso|Outro programa já usa essas teclas. Escolha outras.">em uso</em>' : ''}<span class="teclas">${capas(C.atalhos[id])}</span><button class="rm" data-rm="${id}" data-dica="Tirar o atalho">×</button></div>`).join(''); };
+        l.innerHTML = Object.keys(NOMES).filter((id) => C.atalhos[id]).map((id) => `<div class="li"><b>${CURTO[id]}</b>${falha.includes(id) ? `<em data-dica="${info().atalhosMotivo ? `Não funciona|${info().atalhosMotivo.replace(/[&"<|]/g, "’")}` : 'Em uso|Outro programa já usa essas teclas. Escolha outras.'}">${info().atalhosMotivo ? 'não funciona' : 'em uso'}</em>` : ''}<span class="teclas">${capas(C.atalhos[id])}</span><button class="rm" data-rm="${id}" data-dica="Tirar o atalho">×</button></div>`).join(''); };
       const paraGravar = () => { if (!grav) return; grav = ''; nova.parc = ''; nova.msg = ''; pintaForm(); };
       pintaForm(); pintaLista();
       // host info: patch only what changed

@@ -1,5 +1,5 @@
 // Entry: single instance; --guardiao PID = restore guard; --esperar PID = restart after a backup import; --bandeja = start hidden;
-// --aparelhos = lists what FAH sees; --teste-mic = mic modules on noise, no device.
+// --aparelhos = lists what FAH sees; --atalho ID = a hotkey, where the desktop runs a command for it (COSMIC, GNOME); --teste-mic = mic modules on noise, no device.
 using System.Runtime.InteropServices;
 
 namespace FAH;
@@ -11,6 +11,7 @@ static class Programa
         if (args.Length >= 2 && args[0] == "--guardiao") { Motor.Guardiao(int.Parse(args[1])); return 0; }
         if (args.Length >= 1 && args[0] == "--teste-mic") return TesteMic();
         if (args.Length >= 1 && args[0] == "--aparelhos") return Aparelhos();
+        if (args.Length >= 2 && args[0] == "--atalho" && (Unica.Atalho(args[1]) || args[1] != "abrir")) return 0;   // closed: only "abrir" opens it
         int ie = Array.IndexOf(args, "--esperar");
         if (ie >= 0 && ie + 1 < args.Length && int.TryParse(args[ie + 1], out var velho)) try { using var p = System.Diagnostics.Process.GetProcessById(velho); p.WaitForExit(30000); } catch { }
         bool bandeja = args.Contains("--bandeja");          // started by the system: hidden in the tray (unless cfg.minimizado is off)
@@ -26,7 +27,7 @@ static class Programa
             Base.Log($"aberto; módulos: {string.Join(", ", motor.Modulos.Select(m => m.Id))} (+{(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms desde o início)");
             Task.Run(motor.Ligar);
             var janela = new Janela(motor, bandeja);
-            unica.AoMostrar(janela.Mostrar);
+            unica.AoMostrar(janela.Mostrar); unica.AoAtalho(janela.AtalhoDeFora);
             // logout / shutdown / kill: the defaults go back at once, then the normal exit
             void Fim(PosixSignalContext c) { c.Cancel = true; motor.DevolverPadroes("sessão terminando"); janela.Sair(); }
             using var s1 = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Fim); using var s2 = PosixSignalRegistration.Create(PosixSignal.SIGINT, Fim); using var s3 = PosixSignalRegistration.Create(PosixSignal.SIGHUP, Fim);

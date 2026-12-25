@@ -130,7 +130,24 @@ public sealed class Fluxo : IDisposable
         th = new Thread(Laco) { IsBackground = true, Name = "fluxo", Priority = ThreadPriority.AboveNormal };
         th.Start();
         // Perdeu only fires for a stop FAH did not ask for (device gone); Fechar's own stop never does
-        cap = Corrente.Gravar(Loopback ? "som do sistema" : "microfone", Loopback ? ap.Id + ".monitor" : ap.Id, Taxa, canaisDev, Chegou, () => AoPerder?.Invoke(null));
+        cap = Corrente.Gravar(Loopback ? "som do sistema" : "microfone", Loopback ? ap.Id + ".monitor" : ap.Id, Taxa, canaisDev, Chegou, () => AoPerder?.Invoke(null),
+            pausou: Loopback ? Pausou : null, passivo: Loopback);
+    }
+
+    // 25/12: the cable stops when no program plays into it (nobody wakes up for silence). What is still inside the chain comes out at once, right
+    // behind the last sound, so the end of a sound is never cut; the first new sound starts everything again.
+    volatile bool pausar;
+    void Pausou(bool sim) { ultimaChegada = 0; pausar = sim; if (sim) evento.Set(); else foreach (var d in destinos) d.Principal.Pausa = false; }
+
+    void Esvaziar(float[] bruto, float[] buf, System.Diagnostics.Stopwatch sw)
+    {
+        pausar = false;
+        foreach (var d in destinos) d.Principal.Pausa = true;
+        for (int i = 0; i < 3 && vivo; i++)
+        {
+            Array.Clear(bruto); Array.Clear(buf);
+            if (quietos > (long)SilencioMs * Taxa / 1000) Silencio(buf, Bloco); else if (anel.Canais == 8) ProcessarBloco8(bruto, buf, Bloco, sw); else ProcessarBloco(buf, Bloco, sw);
+        }
     }
 
     /// <summary>Raised when the input stops by itself (device unplugged / invalidated). Handler must be cheap: capture thread.</summary>
@@ -188,6 +205,7 @@ public sealed class Fluxo : IDisposable
             var a = anel;
             if (a.Canais == 8) while (vivo && (q = a.Ler(bruto)) > 0) { if (Parado(bruto, q * 8)) Silencio(buf, q); else ProcessarBloco8(bruto, buf, q, sw); }
             else while (vivo && (q = a.Ler(buf)) > 0) { if (Parado(buf, q * 2)) Silencio(buf, q); else ProcessarBloco(buf, q, sw); }
+            if (pausar) Esvaziar(bruto, buf, sw);
         }
     }
 

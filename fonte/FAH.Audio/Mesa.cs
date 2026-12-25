@@ -89,7 +89,7 @@ public sealed class Mesa
             Comandos();
             try
             {
-                if (volta++ % 10 == 0) { Enumerar(); Medir(); Instantaneo(); }
+                if (volta++ % 10 == 0) { Enumerar(); Instantaneo(); Medir(); }
                 Niveis();
             }
             catch (Exception e) { Log?.Invoke("mixer: " + e.Message); volta = 0; }
@@ -103,6 +103,7 @@ public sealed class Mesa
     sealed class Medidor { public Corrente? C; public float L, R; public bool Morto; }
     readonly Dictionary<string, Medidor> meds = [];
     readonly Dictionary<string, double> recusou = [];       // key -> when it failed: retried after 10 s
+    readonly HashSet<string> abrindo = [];
 
     void SoltarMedidores() { foreach (var m in meds.Values) m.C?.Dispose(); meds.Clear(); recusou.Clear(); }
 
@@ -114,18 +115,30 @@ public sealed class Mesa
         if (cabo != null) quer["c:"] = (cabo + ".monitor", null, 2);
         foreach (var s in sess.Where(s => s.Som)) quer["s:" + s.Indice] = (null, s.Indice, 1);
         foreach (var k in meds.Keys.Where(k => !quer.ContainsKey(k) || meds[k].Morto).ToList()) { meds[k].C?.Dispose(); meds.Remove(k); }
-        foreach (var (k, q) in quer.Where(q => !meds.ContainsKey(q.Key) && !(recusou.TryGetValue(q.Key, out var t) && Agora - t < 10)))
+        foreach (var (k, q) in quer.Where(q => !meds.ContainsKey(q.Key) && !abrindo.Contains(q.Key) && !(recusou.TryGetValue(q.Key, out var t) && Agora - t < 10)))
         {
-            var m = new Medidor(); int n = q.Canais;
-            try
+            // each opens on its own thread: a program's stream that never plays (screen reader's voice) only answers with an error after 30 s,
+            // and the whole Mixer used to wait for it with no device on the screen
+            var m = new Medidor(); int n = q.Canais; abrindo.Add(k);
+            new Thread(() =>
             {
-                m.C = Corrente.Gravar("medidor", q.Fonte, 25, n, p =>
+                string? erro = null;
+                try
                 {
-                    for (int i = 0; i + n <= p.Length; i += n) { m.L = Math.Max(m.L, Math.Abs(p[i])); m.R = Math.Max(m.R, Math.Abs(p[i + n - 1])); }
-                }, () => m.Morto = true, q.Sessao, pico: true);
-                meds[k] = m; recusou.Remove(k);
-            }
-            catch (Exception e) { if (!recusou.ContainsKey(k)) Log?.Invoke("mixer: medidor: " + e.Message); recusou[k] = Agora; }
+                    m.C = Corrente.Gravar("medidor", q.Fonte, 25, n, p =>
+                    {
+                        for (int i = 0; i + n <= p.Length; i += n) { m.L = Math.Max(m.L, Math.Abs(p[i])); m.R = Math.Max(m.R, Math.Abs(p[i + n - 1])); }
+                    }, () => m.Morto = true, q.Sessao, pico: true);
+                }
+                catch (Exception e) { erro = e.Message; }
+                Fazer(() =>
+                {
+                    abrindo.Remove(k);
+                    if (erro != null) { if (!recusou.ContainsKey(k)) Log?.Invoke("mixer: medidor: " + erro); recusou[k] = Agora; }
+                    else if (visivel) { meds[k] = m; recusou.Remove(k); }
+                    else m.C!.Dispose();
+                });
+            }) { IsBackground = true, Name = "medidor" }.Start();
         }
     }
 

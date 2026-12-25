@@ -1,6 +1,6 @@
-"""FAH window: GTK4 + WebKitGTK page, tray icon, KDE global hotkeys, file dialogs. Started by FAH (Casca.cs), one JSON per line on
+"""FAH window: GTK4 + WebKitGTK page, tray icon, global hotkeys, file dialogs. Started by FAH (Casca.cs), one JSON per line on
 stdin/stdout. Ends when FAH closes the pipe."""
-import json, os, sys, threading
+import contextlib, fcntl, json, os, re, shlex, sys, threading
 import gi
 for m, v in (("Gtk", "4.0"), ("Gdk", "4.0"), ("WebKit", "6.0"), ("GdkPixbuf", "2.0")): gi.require_version(m, v)
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, WebKit
@@ -9,6 +9,8 @@ ID = "io.github.finjackin1.FAH"
 AQUI = os.path.dirname(os.path.abspath(__file__))
 TAM = {"max": (1440, 810), "min": (1080, 608)}
 BASE = (1280, 720)   # the page's own layout, zoomed to fit
+AMBIENTE = os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")
+KDE = "KDE" in AMBIENTE
 SAIDA = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
 os.dup2(2, 1)        # nothing else may write on the pipe
 PONTE = """(()=>{const l=[];window.chrome={webview:{postMessage:(m)=>webkit.messageHandlers.fah.postMessage(JSON.stringify(m)),
@@ -41,7 +43,7 @@ class Atalhos:
     def ch(self, metodo, tipo, *a):
         return self.bus.call_sync(self.NOME, "/kglobalaccel", "org.kde.KGlobalAccel", metodo, GLib.Variant(tipo, a), None, 0, 2000, None).unpack()
 
-    def aplicar(self, lista=None):
+    def aplicar(self, lista=None, programa=None):
         if lista is not None: self.lista = lista
         if self.lista is None: return
         falha = []
@@ -64,6 +66,128 @@ class Atalhos:
             except GLib.Error: return
 
 
+# ---------------------------------------------------------------- hotkeys elsewhere: the desktop runs "FAH --atalho ID" (Unica.cs)
+class AtalhosComando:
+    TECLAS = {"←": "Left", "↑": "Up", "→": "Right", "↓": "Down", "espaço": "space", "enter": "Return", "tab": "Tab", "backspace": "BackSpace", "insert": "Insert",
+              "delete": "Delete", "home": "Home", "end": "End", "pageup": "Page_Up", "pagedown": "Page_Down",
+              **{f"f{i}": f"F{i}" for i in range(1, 25)}, **{f"num {i}": f"KP_{i}" for i in range(10)}}
+    MEU = re.compile(r"(^|/)FAH['\"]? --atalho ")
+
+    def __init__(self): self.sis = Cosmic() if "COSMIC" in AMBIENTE else Gnome() if Gnome.tem() else None
+
+    def aplicar(self, lista=None, programa=None):
+        if lista is None: return
+        vao, falha, frases = [], [], []
+        for a in lista:
+            *mods, t = a["teclas"].lower().split(" + ")
+            if a["id"] == "segurar": falha.append("segurar"); frases.append("Segurar uma tecla para o microfone ficar mudo só funciona no KDE Plasma.")
+            else: vao.append(dict(id=a["id"], nome=a["nome"], teclas=a["teclas"], mods=set(mods), tecla=self.TECLAS.get(t, t), cmd=f"{shlex.quote(programa)} --atalho {a['id']}"))
+        if self.sis:
+            try: usados = self.sis.aplicar(vao)
+            except (OSError, ValueError, GLib.Error) as e: erro(f"atalhos: {e}"); usados = vao; frases.append("O FAH não conseguiu gravar os atalhos no sistema.")
+            else:
+                if usados: frases.append("Atalho em uso por outro programa: " + ", ".join(a["teclas"] for a in usados) + ". Escolha outras teclas em Configurações.")
+            falha += [a["id"] for a in usados]
+        elif vao:
+            falha += [a["id"] for a in vao]
+            frases.append("Os atalhos do FAH não funcionam sozinhos neste ambiente. Crie o atalho nas configurações do sistema com o comando: " + vao[0]["cmd"])
+        falar(e="atalhos", falha=falha, motivo=" ".join(frases))
+
+    def soltar(self): pass                         # they stay: "Abrir o FAH" also works with FAH closed
+
+
+class Cosmic:
+    PASTA = "cosmic/com.system76.CosmicSettings.Shortcuts/v1"
+    MODS = {"win": "Super", "ctrl": "Ctrl", "alt": "Alt", "shift": "Shift"}
+
+    def __init__(self):
+        self.arq = os.path.join(GLib.get_user_config_dir(), self.PASTA, "custom")
+        self.padrao = next((p for d in GLib.get_system_data_dirs() if os.path.exists(p := os.path.join(d, self.PASTA, "defaults"))), "")
+
+    @staticmethod
+    def separar(texto):
+        """entries of a RON map, each one as it was written"""
+        t = texto.strip()
+        if not t: return []
+        if t[0] != "{" or t[-1] != "}": raise ValueError("arquivo de atalhos do COSMIC em formato desconhecido")
+        itens, ini, nivel, aspas, pula = [], 1, 0, False, False
+        for i in range(1, len(t) - 1):
+            c = t[i]
+            if pula: pula = False
+            elif aspas: pula, aspas = c == "\\", c != '"'
+            elif c == '"': aspas = True
+            elif c in "([{": nivel += 1
+            elif c in ")]}": nivel -= 1
+            elif c == "," and nivel == 0: itens.append(t[ini:i].strip()); ini = i + 1
+        if nivel or aspas: raise ValueError("arquivo de atalhos do COSMIC em formato desconhecido")
+        return [x for x in (*itens, t[ini:-1].strip()) if x]
+
+    def ler(self, arq):
+        try:
+            with open(arq, encoding="utf-8") as f: return self.separar(f.read())
+        except FileNotFoundError: return []
+
+    @staticmethod
+    def combo(e):
+        m, k = re.search(r"modifiers:\s*\[(.*?)\]", e, re.S), re.search(r'\bkey:\s*(?:Some\()?"([^"]+)"', e)
+        return (frozenset(re.findall(r"\w+", m[1])), k[1].lower()) if m and k else None
+
+    @staticmethod
+    def comando(e):
+        s = re.search(r':\s*Spawn\(("(?:[^"\\]|\\.)*")\)\s*$', e)
+        try: return json.loads(s[1]) if s else ""
+        except ValueError: return ""
+
+    def aplicar(self, lista):
+        with trava_cosmic():
+            tem = self.ler(self.arq); outros = [e for e in tem if not AtalhosComando.MEU.search(self.comando(e))]
+            soltos = {self.combo(e) for e in outros if re.search(r":\s*Disable\s*$", e)}
+            ocup = {self.combo(e) for e in (*outros, *(self.ler(self.padrao) if self.padrao else []))} - soltos
+            txt, meus, usados = lambda t: json.dumps(t, ensure_ascii=False), [], []
+            for a in lista:
+                mods = [m for k, m in self.MODS.items() if k in a["mods"]]
+                if (frozenset(mods), a["tecla"].lower()) in ocup: usados.append(a); continue
+                meus.append(f'(modifiers: [{", ".join(mods)}], key: "{a["tecla"]}", description: Some({txt("FAH: " + a["nome"])})): Spawn({txt(a["cmd"])})')
+            if outros + meus != tem:
+                os.makedirs(os.path.dirname(self.arq), exist_ok=True); tmp = self.arq + ".fah"
+                with open(tmp, "w", encoding="utf-8") as f: f.write("{\n" + "".join(f"    {e},\n" for e in outros + meus) + "}\n")
+                os.replace(tmp, self.arq)
+            return usados
+
+
+@contextlib.contextmanager
+def trava_cosmic():
+    """FAH, FHub and Mirra change the same file, often all at once when the session starts"""
+    with open(os.path.join(GLib.get_user_runtime_dir(), "atalhos-cosmic.lock"), "w") as f: fcntl.flock(f, fcntl.LOCK_EX); yield
+
+
+class Gnome:
+    """Settings > Keyboard > custom shortcuts"""
+    ESQ = "org.gnome.settings-daemon.plugins.media-keys"
+    BASE = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/"
+    MODS = {"win": "<Super>", "ctrl": "<Control>", "alt": "<Alt>", "shift": "<Shift>"}
+
+    @classmethod
+    def tem(cls):
+        f = Gio.SettingsSchemaSource.get_default()
+        return bool({"GNOME", "Unity", "Budgie"} & set(AMBIENTE) and f and f.lookup(cls.ESQ, True) and f.lookup(cls.ESQ + ".custom-keybinding", True))
+
+    def um(self, onde): return Gio.Settings.new_with_path(self.ESQ + ".custom-keybinding", onde)
+
+    def aplicar(self, lista):
+        s = Gio.Settings.new(self.ESQ); tem = list(s.get_strv("custom-keybindings"))
+        outros = [p for p in tem if not p.startswith(self.BASE + "fah-")]
+        ocup = {self.um(p).get_string("binding").lower() for p in outros}; meus, usados = [], []
+        for a in lista:
+            b = "".join(m for k, m in self.MODS.items() if k in a["mods"]) + a["tecla"]
+            if b.lower() in ocup: usados.append(a); continue
+            p = f"{self.BASE}fah-{a['id']}/"; u = self.um(p); meus.append(p)
+            for k, v in (("name", "FAH: " + a["nome"]), ("command", a["cmd"]), ("binding", b)): u.set_string(k, v)
+        for p in set(tem) - set(outros) - set(meus): [self.um(p).reset(k) for k in ("name", "command", "binding")]
+        if outros + meus != tem: s.set_strv("custom-keybindings", outros + meus)
+        Gio.Settings.sync(); return usados
+
+
 # ---------------------------------------------------------------- tray (StatusNotifierItem + its menu)
 SNI = """<node><interface name="org.kde.StatusNotifierItem">
 <property name="Category" type="s" access="read"/><property name="Id" type="s" access="read"/><property name="Title" type="s" access="read"/>
@@ -72,6 +196,7 @@ SNI = """<node><interface name="org.kde.StatusNotifierItem">
 <method name="Activate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
 <method name="SecondaryActivate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
 <method name="ContextMenu"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+<method name="ProvideXdgActivationToken"><arg type="s" direction="in"/></method>
 <method name="Scroll"><arg type="i" direction="in"/><arg type="s" direction="in"/></method>
 <signal name="NewIcon"/><signal name="NewToolTip"/></interface></node>"""
 MENU = """<node><interface name="com.canonical.dbusmenu">
@@ -89,7 +214,7 @@ ITENS = {1: "Abrir FAH", 2: "Sair"}
 
 class Bandeja:
     def __init__(self, abrir, alternar):
-        self.abrir, self.alternar, self.cinza, self.texto = abrir, alternar, False, "FAH"
+        self.abrir, self.alternar, self.cinza, self.texto, self.passe = abrir, alternar, False, "FAH", None
         self.pix = {c: self._pix(c) for c in (False, True)}
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.nome = f"org.kde.StatusNotifierItem-{os.getpid()}-1"
@@ -118,7 +243,8 @@ class Bandeja:
         self.cinza, self.texto = cinza, texto
         for s in ("NewIcon", "NewToolTip"): self.bus.emit_signal(None, "/StatusNotifierItem", "org.kde.StatusNotifierItem", s, None)
 
-    def _sni(self, _c, _s, _o, _i, metodo, _p, inv):
+    def _sni(self, _c, _s, _o, _i, metodo, p, inv):
+        if metodo == "ProvideXdgActivationToken": self.passe = p.unpack()[0]      # comes just before the click: lets the window take the front
         if metodo in ("Activate", "SecondaryActivate"): self.alternar()
         inv.return_value(None)
 
@@ -240,6 +366,7 @@ class Janela:
         w.connect("close-request", lambda *_: (falar(e="fechar"), True)[1])
         w.connect("notify::maximized", lambda *_: self.contar()); w.connect("map", lambda *_: self.contar()); w.connect("unmap", lambda *_: self.contar())
         w.connect("realize", lambda *_: w.get_surface().connect("notify::state", lambda *_: self.contar()))
+        self.zoom_indo = False
         self.tique = 0                                # follows the size only while the window is on screen: hidden, GTK kept calling it 60x/s
         v.connect("map", lambda *_: self._seguir(True)); v.connect("unmap", lambda *_: self._seguir(False))
         v.load_uri("fah://ui/index.html")
@@ -271,13 +398,17 @@ class Janela:
 
     def _seguir(self, liga):
         if self.tique: self.web.remove_tick_callback(self.tique); self.tique = 0
+        self.zoom_indo = False
         if liga: self.tique = self.web.add_tick_callback(self._zoom)
 
     def _zoom(self, *_):
         l, a = self.web.get_width(), self.web.get_height()
-        if l > 50 and a > 50:
+        # one at a time: each zoom lays the whole page out again; one per frame of a resize piled up and the page got seconds behind
+        if l > 50 and a > 50 and not self.zoom_indo:
             z = max(.5, min(3, l / BASE[0], a / BASE[1]) if min(l / BASE[0], a / BASE[1]) < 3 else 3)
-            if abs(self.web.get_zoom_level() - z) > .001: self.web.set_zoom_level(z)
+            if abs(self.web.get_zoom_level() - z) > .001:
+                self.zoom_indo = True; self.web.set_zoom_level(z)
+                self.web.evaluate_javascript("document.documentElement.offsetWidth", -1, None, None, None, lambda *_: setattr(self, "zoom_indo", False))
         return True
 
     def contar(self):
@@ -329,11 +460,11 @@ class App:
         c = Gtk.Settings.get_default().props
         if hasattr(Gtk, "InterfaceColorScheme"): c.gtk_interface_color_scheme = Gtk.InterfaceColorScheme.DARK
         else: c.gtk_application_prefer_dark_theme = True
-        try: self.atalhos = Atalhos()
+        try: self.atalhos = Atalhos() if KDE else AtalhosComando()
         except GLib.Error as e: erro(f"atalhos: {e}"); self.atalhos = None
         try: self.bandeja = Bandeja(self.mostrar, self.alternar)
         except GLib.Error as e: erro(f"bandeja: {e}"); self.bandeja = None
-        try: self.painel = Painel(lambda: self.j and self.j.w.set_visible(False)) if self.bandeja else None
+        try: self.painel = Painel(lambda: self.j and self.j.w.set_visible(False)) if self.bandeja and KDE else None
         except GLib.Error as e: erro(f"barra: {e}"); self.painel = None
         threading.Thread(target=self._ler, daemon=True).start()
 
@@ -341,12 +472,14 @@ class App:
         for l in sys.stdin.buffer: GLib.idle_add(self._comando, json.loads(l), priority=GLib.PRIORITY_DEFAULT)
         GLib.idle_add(self._sair)
 
-    def mostrar(self, alternar=False):
+    def mostrar(self, alternar=False, passe=None):
         if not self.j: return
         w = self.j.w
         if w.get_mapped() and self.painel and self.painel.clicar(alternar): return
-        if alternar and w.get_mapped(): w.set_visible(False)
-        else: w.present()
+        if alternar and w.get_mapped() and (KDE or w.is_active()): w.set_visible(False); return
+        if self.bandeja: passe, self.bandeja.passe = passe or self.bandeja.passe, None
+        if passe: w.set_startup_id(passe)
+        w.present()
 
     def alternar(self): self.mostrar(True)
 
@@ -361,10 +494,10 @@ class App:
         try:
             if c == "inicio": self.j = Janela(self.app, d)
             elif c == "ui": self.j.mandar(d["m"])
-            elif c == "mostrar": self.mostrar()
+            elif c == "mostrar": self.mostrar(passe=d["passe"])
             elif c == "esconder": self.j.w.set_visible(False)
             elif c == "bandeja" and self.bandeja: self.bandeja.por(d["cinza"], d["texto"])
-            elif c == "atalhos" and self.atalhos: self.atalhos.aplicar(d["lista"])
+            elif c == "atalhos" and self.atalhos: self.atalhos.aplicar(d["lista"], d["programa"])
             elif c == "dialogo": self.j.dialogo(d)
             elif c == "sair": self._sair()
         except Exception as e: erro(f"{c}: {type(e).__name__}: {e}")

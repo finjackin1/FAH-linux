@@ -470,7 +470,8 @@ App.modulo({ id: 'eq', lado: 'som', ordem: 1, semChave: true,nome: 'Equalizador'
     const ouve = (e) => { if (!el.isConnected) return removeEventListener('fah:espectro', ouve); const d = e.detail || {}; espEm = performance.now();
       [d.a, d.d].forEach((db, l) => { for (let k = 0; k < NB; k++) metas[l][k] = Math.max(0, Math.min(1, ((db?.[k] ?? -120) - PISO) / FAIXA)); }); };
     addEventListener('fah:espectro', ouve);
-    const vivoSom = (t) => { if (!el.isConnected) return removeEventListener('fah:espectro', ouve); requestAnimationFrame(vivoSom);
+    const vivoSom = (t) => { if (!el.isConnected) return removeEventListener('fah:espectro', ouve);
+      setTimeout(() => requestAnimationFrame(vivoSom), el.closest('.tela.fora') ? 150 : 28);   // 25/12: a frame only when one is due (30/s)
       const c = el.querySelector('.som'), dt = t - ult; if (dt < 32 || document.hidden || !c?.clientWidth || el.closest('.tela.fora')) return; ult = t;
       if (c !== tela) { tela = c; tam = ''; }   // rebuilt screen = new blank canvas: size and paint it again, also while still
       const passo = Math.min(100, dt), mudo = t - espEm > 200, cai = QUEDA * passo / 1000; let vivas = false;
